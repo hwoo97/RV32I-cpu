@@ -2,7 +2,7 @@
 # uart_top.mmmc.view - lab style (same as the lab mmmc view, only paths changed)
 #  $GPDK045 is set in all.tcl before init_design (GPDK045 folder at / on the school server)
 #  No pad libraries (block without IO pads). Constraints: ./uart_top_func.sdc (5 ns target)
-#  RC corners without the lab -cap_table (cln28hpl_..., by its name a table of another process): only
+#  RC corners without the lab -cap_table (cln28hpl_..., a table of another process): only
 #  the gpdk045 QRC tech file, same as pnr/ch06_uartip (2026-11-30). Earlier results used the table.
 ########################################
 
