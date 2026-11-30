@@ -19,7 +19,7 @@
 | Placement | — | `addTieHiLo` | 합성에서 TIE 셀을 쓰지 않음 |
 | CTS | 목표 스큐 0.01 | 강한 클럭 셀, trunk Metal7-8, `update_io_latency false`, 목표 스큐 0.05, 가상 클럭 지연 = 측정한 삽입 지연 | 기본값 실행에서 hold −1.134 ns(2,216 경로) |
 | Route 뒤 최적화 | bcwc로 setup·hold | OCV 유지 + setup 목표 여유 0.05 | hold 수정·Filler가 0 여유 setup을 먹었던 것(−0.012) |
-| RC 코너 | cap table `cln28hpl_...capTbl` + QRC tech | QRC tech 파일만 | 실습 cap table은 28 nm 공정용. 첫 실행 CTS 뒤 패드-코어 넷(약 0.9 mm) max_tran 97넷(최대 1.154 ns, 한계 0.28), IO setup -0.818 ns |
+| RC 코너 | cap table `cln28hpl_...capTbl` + QRC tech | QRC tech 파일만 | 실습 cap table은 이름으로 보아 28 nm 공정용(파일 내용은 미확인). 첫 실행 CTS 뒤 패드-코어 넷(약 0.9 mm) max_tran 97넷(최대 1.154 ns, 한계 0.28), IO setup -0.818 ns |
 | 출력 | `saveNetlist -flat` | 계층 넷리스트 | SDF 이름과 계층이 맞아야 함(UART IP에서 확인) |
 | 포트폴리오 | — | 셀 개수 `reports/cell_count.txt`, 배선 직후 OCV 타이밍, hold 수정 전·후, Filler 뒤 최종, `RouteDesign_for_ECO`(single) | FE·BE 포트폴리오 항목 |
 
@@ -40,4 +40,4 @@ Innovus 프롬프트에서 `source all.tcl`(전체) 또는 구역별로 붙여 �
 | Chip Finish | verify_drc 0, verifyConnectivity(신호 넷 0, IO 링 항목은 예전 칩과 같은 종류만), checkPlace 위반 0 |
 | Write Out | `rv32i_chip_pnr.v`, `rv32i_chip_slow.sdf`, `rv32i_chip_fast.sdf` |
 
-- 미검증: 서버에서 아직 실행하지 않음
+- 서버 실행(2026-11-27): DRC 0, 최종 setup +0.038, hold +0.021. 단계별 결과는 [design.md](../../03_chapters/ch06_uartip/design.md) "PnR 결과"

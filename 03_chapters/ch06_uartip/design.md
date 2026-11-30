@@ -38,7 +38,7 @@
 | RTL 시뮬 | `sim/ch06_uartip/run_function.tcl` (기본 프로그램 `uart_irq.hex`) | **PASS** (2026-11-26) |
 | 합성 | `syn/ch06_uartip/run_synthesis`, `script/rv32i_chip_45nm.tcl`, `cons/rv32i_chip.sdc` | **MET** (2026-11-26) |
 | Pre-layout | `sim/ch06_uartip/run_pre.tcl` (합성 넷리스트 + Genus SDF, 13 ns) | **PASS** (2026-11-26) |
-| PnR | `pnr/ch06_uartip/all.tcl`, `rv32i_chip.mmmc.view`, `rv32i_chip_func.sdc`, `rv32i_chip.io` | 첫 실행 InitDesign에서 오류 2개 → 수정(아래), 합성부터 다시 |
+| PnR | `pnr/ch06_uartip/all.tcl`, `rv32i_chip.mmmc.view`, `rv32i_chip_func.sdc`, `rv32i_chip.io` | **완료** (2026-11-27, 6차 실행) — DRC 0, setup +0.038, hold +0.021. 문제와 수정은 아래 |
 | Post-layout, STA·ECO, LEC | (다음 단계) | — |
 
 ### 결과 (학교 서버)
@@ -49,6 +49,8 @@
 | 2026-11-26 | 면적 | MCU(`u_mcu`) 셀 **34,840.9 µm²** (9,686셀) — UART IP(`u_uart`) 5,393.0 µm²(1,365셀), 레지스터 파일 14,902.7, ALU 5,232.6, CSR 4,029.8. 칩 전체 2,871,651.9 µm²는 패드 포함 |
 
 | 2026-11-26 | Pre-layout (Genus SDF slow, 13 ns) | **PASS** `uart_irq.hex` — 1,589 사이클(RTL과 같음), 인터럽트 2, `Timing violation` 0, SDFINF 0. SDF 경로 지연 99.75 %(26,271/26,337), 타이밍 검사 58.07 %(setuphold 6,329/6,331 = 99.97 %, recovery 97.23 %, $hold·$width 0 % — Genus SDF에 없는 검사). 예외 수가 14로 나옴(RTL 5) → 아래 |
+
+| 2026-11-27 | PnR (Innovus, 13 ns, 다이 3705 µm, 코어 약 1405 µm) | **완료** — 아래 단계별 표 |
 
 - **Pre-layout 예외 수 14 (RTL 5):** 결과 판정(TOHOST)과 사이클 수·인터럽트 수는 RTL과 같다. 예외 수는 `chip_tb`가 관찰 핀 `TRAP`을 **하강 에지**(13 ns 클럭의 6.5 ns)에서 세는데, `TRAP`은 pc → 패드 → 메모리 → 패드 → 디코드를 거치는 조합 출력이라 게이트 지연이 들어가면 하강 에지 뒤에야 안정된다. 그래서 중간 값이 세어진 것으로 본다(`IRQ_TAKEN`은 짧은 경로라 2로 맞음). SDC는 이 핀을 다음 상승 에지 기준(출력 지연 0)으로 제약하므로, 게이트 실행(`GATE_SDF*` 정의)에서는 **상승 에지**에서 세도록 `sim/ch06_exception/chip_tb.v`를 고쳤다(RTL 실행은 그대로, PC 회귀 같은 값). 서버 재실행(2026-11-26): **PASS, 1,589 사이클, 예외 5, 인터럽트 2** — RTL과 모두 같음
 - UART IP 없는 칩(프로젝트 흐름, 같은 10.4 ns)은 MCU 30,531.7 µm²(8,599셀)였다. 차이 +4,309 µm²(+1,087셀)는 UART IP(5,393)에서 빠진 `apb_uart` 몫을 뺀 값으로 보임(코어 쪽 최적화 차이 포함, 정확한 분해는 미확인)
@@ -62,8 +64,26 @@
 | IO 링 틈 5개 (`ring_gaps`, 4차 실행) | ① 패드 위치를 한 단계씩 반올림해 오차가 쌓임 → 변 끝 패드가 코너 안으로 4 µm 들어가고 필러가 겹침 ② 다이 3700이 높이만 0.19 격자로 3700.06이 되어 위 코너(3460.06) 옆에 0.06 µm 틈 | ① 패드마다 정확한 균등 위치를 반올림(오차가 쌓이지 않음, PC에서 패드 45~52개로 계산 확인) ② 다이 **3705 µm**(19 µm 배수). `ring_gaps`의 표준 셀(아직 (0,0)) 제외 버그도 수정 |
 | `IMPFP-7251` (4차 실행) | 패드는 정수 µm에 놓였지만 배치 격자(y 0.19) 밖 인스턴스 477개로 그대로 → IO 셀이 표준 셀 배치 격자에 맞지 않는다는 검사로 봄(추정) | 1 µm 필러와 0.19 격자를 함께 맞출 수 없어 기록만 하고 진행. Chip Finish DRC·verifyConnectivity로 판단 |
 | 4차 실행 결과 (InitDesign ~ CTS) | InitDesign: `IO ring gaps: 0`, 코어 박스 1150.0 1149.91 2555.0 2555.09. PowerPlan: 모든 하위 단계 DRC 0, 마지막 끊김 IMPVFC-200 2·-92 16(이전 칩 -96 12·-200 2·-92 398, IO 링 틈이 없어져 줄어든 것으로 봄). Placement: checkPlace 위반 0, 밀도 1.80 %, preCTS reg2reg +4.682. CTS 뒤 hold +0.008 위반 0 | — |
-| CTS 뒤 IO setup −0.818(880 경로), max_tran 97넷(최대 1.154 ns, 한계 0.28) | 위반 넷은 모두 입력 패드 → 코어 넷(`gpio_in_*`, `imem_rdata_*`, `ram_rdata_*`, `irom_rdata_*`), 최악 경로는 `pc_reg` → 버퍼 → `PAD_IMEM_ADDR_0`(패드 줄 1.881 ns, 약 0.9 mm 배선 포함). SDC·코어·패드는 이전 칩과 같고 RC 코너만 다름: 실습 mmmc의 `-cap_table cln28hpl_...capTbl`은 28 nm 공정용 → 배선 RC 과대로 추정 | 사용자 결정: RC 코너에서 `-cap_table`을 빼고 45 nm QRC tech 파일만 사용(이전 칩과 같은 추출 데이터). init부터 다시 실행해 확인 |
+| CTS 뒤 IO setup −0.818(880 경로), max_tran 97넷(최대 1.154 ns, 한계 0.28) | 위반 넷은 모두 입력 패드 → 코어 넷(`gpio_in_*`, `imem_rdata_*`, `ram_rdata_*`, `irom_rdata_*`), 최악 경로는 `pc_reg` → 버퍼 → `PAD_IMEM_ADDR_0`(패드 줄 1.881 ns, 약 0.9 mm 배선 포함). SDC·코어·패드는 이전 칩과 같고 RC 코너만 다름: 실습 mmmc의 `-cap_table cln28hpl_...capTbl`은 이름으로 보아 28 nm 공정용(내용 미확인) → 배선 RC 과대로 추정, 빼고 다시 실행해 위반이 없어져 cap table 영향 확인 | 사용자 결정: RC 코너에서 `-cap_table`을 빼고 45 nm QRC tech 파일만 사용(이전 칩과 같은 추출 데이터). init부터 다시 실행해 확인 |
 | `IMPFP-7238` 경고: 코어 모서리(1150, 1149.91), (2550, 2550.15)가 배치 격자(0.2 × 0.19) 위에 없음 | AREAIO 패드로 줄어든 코어 박스를 `floorPlan`이 행 높이(1.71)에 맞춤 | 경고만, 행은 `createRow`로 다시 만듦. 영향은 배치 단계에서 확인 |
 
 - 재합성(2026-11-26, `BUFX2` dont_use): Path 1 MET slack 0(같은 경로), `BUFX2` 인스턴스 0, MCU 34,840.908 µm²·9,686셀, UART IP 5,392.998 µm²·1,365셀 — 첫 합성과 같음. 그래서 위 합성·Pre-layout 결과는 그대로 유효
 
+### PnR 결과 (6차 실행, 2026-11-26~27, QRC RC 코너)
+| 단계 | 결과 |
+|------|------|
+| InitDesign | `IO ring gaps: 0`, 코어 박스 1150.0 1149.91 2555.0 2555.09. ERROR 1 = IMPFP-7251(기록만, 위 표) |
+| PowerPlan | 하위 단계 모두 DRC 0. 끊김 IMPVFC-200 2·-92 16 (VDD·VSS만) |
+| Placement | checkPlace 위반 0, 혼잡도 0 % |
+| CTS + hold 수정 | setup all +0.003 (reg2reg +4.947), max_tran 0 / hold +0.005, 위반 0. 셀: 버퍼 107, 클럭 버퍼 343, DLY 392 |
+| 배선 직후 (최적화 전) | setup **−0.101** (197 경로, IO 경로) / hold +0.004 |
+| 배선 뒤 최적화 | setup +0.036 (목표 여유 0.05) / hold +0.020 |
+| Chip Finish (Filler 뒤) | **verify_drc 0**, verifyConnectivity IMPVFC-200 2·-92 16 (VDD·VSS만, 신호 넷 0) |
+| 최종 타이밍 | setup **+0.038** (reg2reg +5.050), hold **+0.021** (reg2reg), 위반 0. DRV Real 0 (max_cap Total 16 = 출력 핀 부하) |
+| 셀 | 11,604개 (hold 수정 뒤, Filler 제외), 밀도 1.660 % |
+| 출력 | `rv32i_chip_pnr.v`(계층), `rv32i_chip_slow.sdf`, `rv32i_chip_fast.sdf`, `rv32i_chip_pnr.sdc`, DEF, GDS |
+
+- 이전 칩(프로젝트 흐름)과 비교: 최종 setup +0.047 → +0.038, hold +0.020 → +0.021, 연결 검사 IO 링 항목 -96 12·-200 2·-92 398 → -200 2·-92 16 (패드 정수 µm 배치로 링 틈이 없어진 효과로 봄)
+- IMPDF-1012 경고 12,622개: CTS 뒤 `saveDesign -def`에서 hold 수정 넷(`FE_PHN...`)의 임시 배선이 상태 불명이라 무시됨. `routeDesign`이 다시 배선하므로 영향 없음
+- Filler 뒤 `checkPlace`: 배치 117,480개(Fixed 31), 미배치 0, 밀도 100 %, 위반 줄 없음
+- 전력 (Innovus `report_power`, 정적, FUNC_SS_WORST 0.9 V 125 °C, 입력 활동도 기본 0.2, 13 ns — **추정치**): 합계 **39.52 mW** = 내부 29.69 + 스위칭 3.63 + 누설 6.20. 묶음별: IO 패드 38.75 mW(98.05 %), 순차 0.390, 조합 0.300, 클럭 트리 0.081 mW → MCU 로직은 약 0.77 mW, 패드가 거의 전부. `run1/rv32i_chip.rpt`는 레일 분석용 셀별 표라 합계는 일반 형식 `reports/power_summary.rpt`에서 확인

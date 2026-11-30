@@ -584,6 +584,8 @@ read_activity_file -reset
 set_power -reset
 set_powerup_analysis -reset
 report_power -rail_analysis_format VS -outfile ./run1/rv32i_chip.rpt
+# the rail format above lists cells only; the totals and groups (IO pads, logic, clock) are here
+report_power -outfile reports/power_summary.rpt
 
 #######################
 #### Chip Finish ######
