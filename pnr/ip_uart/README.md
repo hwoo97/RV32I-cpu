@@ -5,7 +5,7 @@
 | 파일 | 내용 |
 |------|------|
 | `all.tcl` | InitDesign → PowerPlan → Placement → CTS → Route → Power → Chip Finish → Write Out |
-| `uart_top.mmmc.view` | 실습 mmmc와 같음(BEST/WORST RC, FF/SS 라이브러리), 패드 라이브러리 없음, SDC = `uart_top_func.sdc` |
+| `uart_top.mmmc.view` | 실습 mmmc와 같은 형식(BEST/WORST RC, FF/SS 라이브러리), 단 RC 코너의 `-cap_table`은 뺌(45 nm QRC tech 파일만), 패드 라이브러리 없음, SDC = `uart_top_func.sdc` |
 | `uart_top_func.sdc` | 목표 5 ns(200 MHz), 합성 SDC와 주기·입출력 지연만 다름 |
 | `tempus.tcl` | 실습 Tempus 스크립트 형식: Practice 0 사인오프 STA, Practice 1 ECO(hold 수정 → `innovus.eco`), Practice 2 ECO 뒤 STA·SDF |
 | `eco.tcl` | 실습 6_ECO.tcl 형식: `innovus.eco` 반영 → single 모드 최적화 → 타이밍·DRC·연결 → Filler → 출력(`_eco` 이름) |
@@ -47,7 +47,9 @@ Innovus 프롬프트에서 `source all.tcl` (전체) 또는 구역별로 붙여 
 | Chip Finish | verify_drc 0, verifyConnectivity 0, checkPlace 위반 0 |
 | Write Out | `uart_top_pnr.v`, `uart_top_slow.sdf`, `uart_top_fast.sdf`, `uart_top.lef` |
 
-## 결과 (2026-11-24 서버 실행)
+> 아래 결과와 위 Tempus 결과는 **cap table을 쓴 이전 설정**의 값입니다. 2026-11-30에 cap table을 뺐고 PnR·Post-layout·Tempus 재실행은 **미검증**(서버 실행 대기)입니다.
+
+## 결과 (2026-11-24 서버 실행, cap table 사용)
 | 항목 | 결과 |
 |------|------|
 | 블록 크기 | 110.2 × 107.35 µm (이용률 71.5 %) |

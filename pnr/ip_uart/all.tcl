@@ -268,9 +268,11 @@ timeDesign -postRoute -hold -outDir reports/timing/final_hold; # Hold time repor
 saveDesign -rc -def RouteDesign
 
 # Design for the Tempus sign-off STA and the ECO (tempus.tcl, eco.tcl): analysis mode single as in
-# the lab ECO flow. The flow below (power, filler, write out) does not depend on this mode.
+# the lab ECO flow. Back to bcwc afterwards: the SDF files below are written in the same mode as the
+# first run (2026-11-24, before the single-mode save was added).
 setAnalysisMode -analysisType single
 saveDesign -rc -def RouteDesign_for_ECO
+setAnalysisMode -analysisType bcwc -checkType hold
 
 
 ##################
