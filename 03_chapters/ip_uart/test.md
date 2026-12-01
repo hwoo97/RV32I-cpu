@@ -59,6 +59,8 @@
 | 2026-11-25 | 서버 Xcelium, 게이트 느린 코너 | uart_top_tb | **PASS** (3,517 검사, TX 프레임 344, 끝 시각 1,703,528,500 ps) | `run_post_max.tcl`, 계층 넷리스트 + slow SDF. SDF 경로 지연 100 %(3,796), 타이밍 검사 87.54 %(2,599/2,969), SDFINF 없음, `Timing violation` 0 |
 | 2026-11-25 | 서버 Xcelium, 게이트 빠른 코너 | uart_top_tb | **PASS** (3,517 검사, TX 프레임 344, 끝 시각 1,703,528,500 ps) | `run_post_min.tcl`, fast SDF(MINIMUM). SDF 경로 지연 100 %, 타이밍 검사 87.54 %, `Timing violation` 0 |
 | 2026-11-26 | 서버 Xcelium, Pre-layout 게이트 | uart_top_tb | **PASS** (3,517 검사, TX 프레임 344) | `run_pre.tcl`, 합성 넷리스트 + Genus SDF(MAXIMUM). SDF 경로 지연 99.02 %(3,653/3,689), 타이밍 검사 56.28 %(데이터 setuphold 1,504/1,504 = 100 %, recovery 167/185, $hold 0/185·$width 0/1,095는 Genus SDF에 없음), SDFINF 0, `Timing violation` 0. RTL과 비교: 0x65 프레임 시작 비트에서 uart_tx가 clk ↑ 뒤 0.49 ns(RTL 0) |
+| 2026-12-01 | 서버 Xcelium, 게이트 느린 코너 (ECO 뒤) | uart_top_tb | **PASS** (3,517 검사, TX 프레임 344) | `run_post_max.tcl`, ECO 넷리스트 + Tempus slow SDF. SDF 경로 지연 100 %(3,754/3,754), 타이밍 검사 87.54 %(2,599/2,969). 적용 안 된 370개는 `$recovery` 185·`$hold` 185: SDF의 RECREM에 맞는 검사가 셀 모델에 없음(경고 185, 오류 0) → 리셋 recovery/removal은 이 시뮬로 확인되지 않고 Tempus STA로만 확인. `Timing violation` 0, SDF 로그 `*E` 0 |
+| 2026-12-01 | 서버 Xcelium, 게이트 빠른 코너 (ECO 뒤) | uart_top_tb | **PASS** (3,517 검사, TX 프레임 344) | `run_post_min.tcl`, ECO 넷리스트 + Tempus fast SDF. SDF 적용률은 느린 코너와 같음. `Timing violation` 0, SDF 로그 `*E` 0 |
 
 ## 5. 버그 모델
 

@@ -36,7 +36,7 @@ Innovus 프롬프트에서 `source all.tcl` (전체) 또는 구역별로 붙여 
 5. Tempus Practice 2: ECO 뒤 설계 STA와 SDF 출력.
 - **실행 결과 (2026-12-01, Practice 0, QRC만)**: RC 적용 real net 1,498/1,498 = 100 %. Setup 743·Hold 743 모두 Met, **Removal 위반 4**(163 Met, 18 Untested), Recovery 167 Met·18 Untested(최악 +2.874)
   - 위반: `u_txf/wp_reg_0~3/RN` (slack −0.004 ~ −0.005). `presetn` 포트가 버퍼 없이 리셋 핀에 바로 연결돼 도착 0.314 < 필요 0.319 ns. 다섯 번째 경로부터는 인버터 두 개(`FE_OFC0_presetn`, `FE_OFC1_presetn`)를 지나 +0.062
-  - ECO (2026-12-01): 네 핀 앞에 BUFX2를 하나씩 추가(`FE_ECOC0~3_presetn`), `innovus.eco` 저장. Innovus 반영과 ECO 뒤 STA는 미실행
+  - ECO (2026-12-01): 네 핀 앞에 BUFX2를 하나씩 추가(`FE_ECOC0~3_presetn`), `innovus.eco` 저장. Innovus 반영과 ECO 뒤 STA 결과는 아래 "ECO 결과"
 - 이전 실행 (2026-11-26, Practice 0, cap table 사용): Tempus 분석 모드 `single` 확인. 배선 RC 적용 real net 1,544/1,544 = 100 %. `report_analysis_coverage` 위반 0(Setup 743·Hold 743 모두 Met, Recovery/Removal 167 Met·18 Untested, External delay 25 Met·11 Untested, Pulse width 910 Met·185 Untested, Data check 18 Untested). 최악 slack setup +0.100 ns, hold +0.001 ns(Innovus bcwc +0.008, OCV +0.001)
 - 그때는 위반이 없어 ECO를 하지 않았음
 - 미확인: Untested 항목이 모두 상수 때문인지(`report_analysis_coverage -verbose untested -exclude_untested const`), hold 최악 경로의 시작·끝점
@@ -61,7 +61,27 @@ Innovus 프롬프트에서 `source all.tcl` (전체) 또는 구역별로 붙여 
 - DRV 0, verify_drc 0, verifyConnectivity 문제·경고 0, checkPlace 미배치 0·Filler 포함 밀도 100 %(배치 3,333, 고정 19). Filler 전 밀도 70.006 %
 - 셀 수(BUF / CLKBUF / DLY): place_opt 뒤 1,382(24 / 2 / 0), CTS 뒤 1,400(23 / 21 / 0), postCTS 이후 1,402(23 / 21 / 0). 두 번의 hold 수정에서 DLY 0, 개수 변화 없음
 - 같은 설계라도 hold가 OCV에서는 −0.005(4 경로), bcwc에서는 +0.007. 배선 직후와 최적화 뒤는 시점도 달라 분석 모드만의 차이인지는 미확인. 사인오프(Tempus single)에서는 Removal 위반 4가 남음(위 절)
-- 미검증: ECO, ECO 뒤 STA·Post-layout·syn2pnr LEC
+- ECO 뒤 Post-layout max/min PASS(2026-12-01, [test.md](../../03_chapters/ip_uart/test.md)). ECO 뒤 syn2pnr LEC PASS(Equivalent 491, [ec/ip_uart](../../ec/ip_uart/README.md))
+
+### ECO 결과 (2026-12-01)
+| 항목 | ECO 전 | ECO 뒤 |
+|------|------|------|
+| Tempus(single) 위반 | Removal 4 | **0** (Setup·Hold 743, Recovery·Removal 167 모두 Met) |
+| Tempus `wp_reg_0~3` Removal slack | −0.004 ~ −0.005 | +0.020 (배선 전 추정 +0.021) |
+| Tempus 최악 early / late | −0.005 / 기록 없음 | +0.007 (`u_rx/rx_s_reg` hold) / +0.129 (출력 포트) |
+| Tempus 최악 Recovery | +2.874 | +2.881 |
+| Tempus RC (real net) | 1,498 / 1,498 | 1,502 / 1,502 (100 %) |
+| Innovus setup all / reg2reg | +0.129 / +2.552 (bcwc) | +0.129 / +2.552 (single) |
+| Innovus hold all / reg2reg / default | +0.007 / +0.007 / +0.030 (bcwc) | +0.007 / +0.007 / +0.020 (single) |
+| 셀 수 (Filler 제외) / BUF / FE_ECO | 1,402 / 23 / 0 | 1,406 / 27 / 4 (`optDesign`이 더 넣은 셀 없음) |
+| 밀도 (Filler 전) | 70.006 % | 70.093 % |
+| DRV / DRC / 연결 (DRC·연결은 Filler 뒤에도) | 0 / 0 / 0 | 0 / 0 / 0 |
+| checkPlace (Filler 포함) | 배치 3,333, 미배치 0 | 배치 3,338, 미배치 0, 밀도 100 % |
+
+- 버퍼 1개로 네 핀을 묶는 것은 `add_repeater`가 거부: `-relativeDistToSink 0`은 핀 하나만(IMPOPT-3724), 1은 넷의 모든 핀일 때만(IMPOPT-6108) → 핀마다 하나씩
+- Untested(ExternalDelay 11, PulseWidth 185, Recovery·Removal 18, DataCheck 18)는 ECO 전과 같음. 이유는 미확인
+- SDF: Tempus `write_sdf` 경고에 따라 `-recompute_parallel_arcs`로 다시 씀(값이 바뀌었는지는 비교하지 않음). Post-layout은 이 SDF로 실행
+- 한계: Tempus는 single 모드라 OCV와 SI(크로스토크)를 포함하지 않음(로그 IMPESI-4001). ECO 뒤 OCV는 확인하지 않음. 로그의 IMPFP-10172, IMPSP-5234, IMPTCM-10은 DB를 읽을 때 난 것으로 보이며 타이밍 영향은 미확인
 
 > 아래 결과와 위 2026-11-26 Tempus 결과는 **cap table을 쓴 이전 설정**의 값입니다.
 

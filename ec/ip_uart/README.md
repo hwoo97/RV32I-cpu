@@ -48,3 +48,4 @@
 |------|------|------|------|
 | 2026-11-25 | rtl2syn | **PASS** — 매핑 PI 50·PO 36·DFF 455(unmapped 0), Equivalent PO 36·DFF 455 = 491 | 대화형 붙여 넣기, `uart_defs.vh` 링크. 계층 golden·revised 같음(u_baud, u_regs, u_rx, u_rxf, u_tx, u_txf). Verification Report 나머지 항목 0 |
 | 2026-11-25 | syn2pnr | **PASS** — 매핑 PI 50·PO 36·DFF 455(unmapped 0), Equivalent PO 36·DFF 455 = 491 | `reset` 뒤 같은 창. revised 최상위 셀 46개(golden 10개): PnR이 최상위에 넣은 버퍼로 보이며, 비교 점에는 영향 없음. Verification Report 나머지 항목 0 |
+| 2026-12-01 | syn2pnr (ECO 뒤) | **PASS** — 매핑 PI 50·PO 36·DFF 455(unmapped 0), Equivalent PO 36·DFF 455 = 491, Verification Report 1~5번 0 | ECO 넷리스트. 합성 넷리스트는 rtl2syn 때와 같은 파일(`cmp` 같음)이라 rtl2syn 결과를 그대로 씀. `-dofile script_syn2pnr.tcl`은 `TCL_SETUP>`로 떠서 8행(`set log file`)에서 멈춤 → 다시 실행해 PASS |

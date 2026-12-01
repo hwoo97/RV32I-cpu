@@ -84,5 +84,5 @@ exit
 #### FILE OUT ####
 ##################
 # Final SDF files for the post-layout simulation (sim/ip_uart run_post_max.tcl / run_post_min.tcl)
-#write_sdf -view FUNC_SS_WORST uart_top_eco_slow.sdf
-#write_sdf -view FUNC_FF_BEST  uart_top_eco_fast.sdf
+#write_sdf -view FUNC_SS_WORST -recompute_parallel_arcs uart_top_eco_slow.sdf
+#write_sdf -view FUNC_FF_BEST  -recompute_parallel_arcs uart_top_eco_fast.sdf
