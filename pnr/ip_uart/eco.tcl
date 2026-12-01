@@ -4,8 +4,9 @@
 # UART IP - apply the Tempus ECO in Innovus (lab 6_ECO.tcl form, design names changed)
 #  Run in this folder after tempus.tcl Practice 1 wrote innovus.eco:
 #    innovus      then  source eco.tcl   (or paste the sections one by one)
-#  This is the ECO demo: the real design needs no ECO. Outputs get "_eco" names so the real
-#  all.tcl outputs (uart_top_pnr.v, uart_top_slow.sdf, ...) are not overwritten.
+#  Real ECO (2026-12-01): Tempus single mode found 4 removal violations on the reset pins of
+#  u_txf/wp_reg_0..3. The outputs get "_eco" names and are the final UART outputs (post-layout
+#  simulation and LEC use them); the all.tcl outputs stay as the design before the ECO.
 
 restoreDesign RouteDesign_for_ECO.dat uart_top
 
@@ -75,6 +76,9 @@ saveDesign -rc -def RouteDesign_ECO_mmmc1
 getFillerMode -quiet
 addFiller -cell FILL1 FILL8 FILL64 FILL4 FILL32 FILL2 FILL16 -prefix FILLER
 checkPlace uart_top_eco.checkPlace
+# Again with the fillers in place
+verify_drc
+verifyConnectivity -type all -geomConnect -error 1000 -warning 50
 extractRC
 # If there is no error, save Design
 saveDesign -rc -def ChipFinish_after_ECO
@@ -82,9 +86,12 @@ saveDesign -rc -def ChipFinish_after_ECO
 #####################
 #### Write Out ######
 #####################
-# Hierarchical netlist (matches the hierarchical SDF, see all.tcl) - demo design, "_eco" names
+# Hierarchical netlist (matches the hierarchical SDF, see all.tcl)
 saveNetlist uart_top_pnr_eco.v
 writeTimingCon uart_top_pnr_eco.sdc
+write_lef_abstract -5.8 uart_top_eco.lef
+defOut -floorplan -netlist -routing uart_top_eco.def
+streamOut uart_top_eco.gds -libName DesignLib -units 2000 -mode ALL
 # SDF: the lab recommends the SDF from Tempus (tempus.tcl Practice 2)
 
 #exit

@@ -30,12 +30,15 @@ Innovus 프롬프트에서 `source all.tcl` (전체) 또는 구역별로 붙여 
 
 ## 사인오프 STA · ECO (실습 방식, Tempus)
 1. `all.tcl`이 Route 뒤에 분석 모드를 `single`로 바꾸고 `RouteDesign_for_ECO`를 저장한다. 이미 PnR을 끝냈다면 Innovus에서 `restoreDesign RouteDesign.dat uart_top` → `setAnalysisMode -analysisType single` → `saveDesign -rc -def RouteDesign_for_ECO`.
-2. `tempus` 실행 → `tempus.tcl` Practice 0 붙여 넣기: `report_analysis_coverage` 위반 0이면 실제 설계는 ECO가 필요 없음.
-3. **ECO 시연** (실제 설계는 위반이 없음): Practice 1에서 이 Tempus 세션에만 hold uncertainty를 0.05 → 0.07 ns로 올려 위반 몇 개를 만들고, `add_repeater`로 고친 뒤 `write_eco`로 `innovus.eco`를 쓴다.
-4. Innovus에서 `source eco.tcl`: ECO 반영(`*FE_ECO*` 셀) → 최적화 → 타이밍·DRC·연결 확인 → `ChipFinish_after_ECO`. 출력은 `_eco` 이름이라 실제 결과는 그대로.
-5. Tempus Practice 2: ECO 뒤 설계 STA.
-- 실행 결과 (2026-11-26, Practice 0): Tempus 분석 모드 `single` 확인. 배선 RC 적용 real net 1,544/1,544 = 100 %. `report_analysis_coverage` 위반 0(Setup 743·Hold 743 모두 Met, Recovery/Removal 167 Met·18 Untested, External delay 25 Met·11 Untested, Pulse width 910 Met·185 Untested, Data check 18 Untested). 최악 slack setup +0.100 ns, hold +0.001 ns(Innovus bcwc +0.008, OCV +0.001)
-- 결론: 실제 설계는 ECO 불필요. Practice 1·2와 `eco.tcl`은 위반이 생겼을 때 쓰는 절차로 둠
+2. `tempus` 실행 → `tempus.tcl` Practice 0 붙여 넣기: `report_analysis_coverage` 위반 확인.
+3. 위반이 있으면 Practice 1: `add_repeater`로 고치고 다시 검사한 뒤 `write_eco`로 `innovus.eco`를 쓴다.
+4. Innovus에서 `source eco.tcl`: ECO 반영(`*FE_ECO*` 셀) → 최적화 → 타이밍·DRC·연결 확인 → `ChipFinish_after_ECO`와 `_eco` 이름 출력(최종본).
+5. Tempus Practice 2: ECO 뒤 설계 STA와 SDF 출력.
+- **실행 결과 (2026-12-01, Practice 0, QRC만)**: RC 적용 real net 1,498/1,498 = 100 %. Setup 743·Hold 743 모두 Met, **Removal 위반 4**(163 Met, 18 Untested), Recovery 167 Met·18 Untested(최악 +2.874)
+  - 위반: `u_txf/wp_reg_0~3/RN` (slack −0.004 ~ −0.005). `presetn` 포트가 버퍼 없이 리셋 핀에 바로 연결돼 도착 0.314 < 필요 0.319 ns. 다섯 번째 경로부터는 인버터 두 개(`FE_OFC0_presetn`, `FE_OFC1_presetn`)를 지나 +0.062
+  - ECO (2026-12-01): 네 핀 앞에 BUFX2를 하나씩 추가(`FE_ECOC0~3_presetn`), `innovus.eco` 저장. Innovus 반영과 ECO 뒤 STA는 미실행
+- 이전 실행 (2026-11-26, Practice 0, cap table 사용): Tempus 분석 모드 `single` 확인. 배선 RC 적용 real net 1,544/1,544 = 100 %. `report_analysis_coverage` 위반 0(Setup 743·Hold 743 모두 Met, Recovery/Removal 167 Met·18 Untested, External delay 25 Met·11 Untested, Pulse width 910 Met·185 Untested, Data check 18 Untested). 최악 slack setup +0.100 ns, hold +0.001 ns(Innovus bcwc +0.008, OCV +0.001)
+- 그때는 위반이 없어 ECO를 하지 않았음
 - 미확인: Untested 항목이 모두 상수 때문인지(`report_analysis_coverage -verbose untested -exclude_untested const`), hold 최악 경로의 시작·끝점
 
 ## 확인할 것
@@ -47,7 +50,20 @@ Innovus 프롬프트에서 `source all.tcl` (전체) 또는 구역별로 붙여 
 | Chip Finish | verify_drc 0, verifyConnectivity 0, checkPlace 위반 0 |
 | Write Out | `uart_top_pnr.v`, `uart_top_slow.sdf`, `uart_top_fast.sdf`, `uart_top.lef` |
 
-> 아래 결과와 위 Tempus 결과는 **cap table을 쓴 이전 설정**의 값입니다. 2026-11-30에 cap table을 뺐고 PnR·Post-layout·Tempus 재실행은 **미검증**(서버 실행 대기)입니다.
+## 결과 (2026-11-30, cap table 없이 QRC tech 파일만)
+| 시점 | setup WNS all / reg2reg | hold WNS all / reg2reg / default | 위반 |
+|------|------|------|------|
+| preCTS | +0.125 / +2.562 | — | 0 |
+| postCTS | +0.159 / +2.555 | +0.007 / +0.007 / +0.030 (hold 수정 전후 같음) | 0 |
+| NanoRoute 직후 (OCV) | +0.131 / +2.553 | **−0.005** / +0.006 / −0.005 | **hold 4** (TNS −0.018, default 그룹) |
+| postRoute 최적화 뒤 (bcwc, Filler 전) | +0.129 / +2.552 | +0.007 / +0.007 / +0.030 | 0 |
+
+- DRV 0, verify_drc 0, verifyConnectivity 문제·경고 0, checkPlace 미배치 0·Filler 포함 밀도 100 %(배치 3,333, 고정 19). Filler 전 밀도 70.006 %
+- 셀 수(BUF / CLKBUF / DLY): place_opt 뒤 1,382(24 / 2 / 0), CTS 뒤 1,400(23 / 21 / 0), postCTS 이후 1,402(23 / 21 / 0). 두 번의 hold 수정에서 DLY 0, 개수 변화 없음
+- 같은 설계라도 hold가 OCV에서는 −0.005(4 경로), bcwc에서는 +0.007. 배선 직후와 최적화 뒤는 시점도 달라 분석 모드만의 차이인지는 미확인. 사인오프(Tempus single)에서는 Removal 위반 4가 남음(위 절)
+- 미검증: ECO, ECO 뒤 STA·Post-layout·syn2pnr LEC
+
+> 아래 결과와 위 2026-11-26 Tempus 결과는 **cap table을 쓴 이전 설정**의 값입니다.
 
 ## 결과 (2026-11-24 서버 실행, cap table 사용)
 | 항목 | 결과 |

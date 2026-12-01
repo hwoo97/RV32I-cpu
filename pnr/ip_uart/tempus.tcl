@@ -3,9 +3,9 @@
 #  Run in this folder after all.tcl (it saves RouteDesign_for_ECO with analysis mode single):
 #    tempus            then paste one Practice at a time (Practice 0 is active, 1 and 2 are commented)
 #  Practice 0 : STA of the real design -> coverage report (violations 0 means no ECO is needed)
-#  Practice 1 : ECO demo. The real design has no violation, so the hold uncertainty is raised in
-#               this Tempus session only, repeaters are added on the failing nets and the change is
-#               written to innovus.eco (applied in Innovus by eco.tcl)
+#  Practice 1 : ECO. Practice 0 (2026-12-01) showed 4 removal violations, all on reset pins that the
+#               presetn port drives without a buffer; a repeater is added in front of them and the
+#               change is written to innovus.eco (applied in Innovus by eco.tcl)
 #  Practice 2 : STA of the design after the ECO (ChipFinish_after_ECO from eco.tcl), SDF out
 #####################################################################
 
@@ -26,6 +26,9 @@ report_analysis_coverage -check_type data_setup -verbose untested -exclude_untes
 file mkdir tempus_reports
 report_timing -late  -max_paths 1 > tempus_reports/real_setup.rpt
 report_timing -early -max_paths 1 > tempus_reports/real_hold.rpt
+# -check_type cannot be combined with -early / -late (TCLCMD-393)
+report_timing -check_type removal  -max_paths 6 > tempus_reports/real_removal.rpt
+report_timing -check_type recovery -max_paths 1 > tempus_reports/real_recovery.rpt
 exit
 
 ## Practice 1.
@@ -36,32 +39,32 @@ exit
 
 ##############################
 ### BELOW is ECO #############
-### From FIX HOLD to CHECK ###
+## From FIX REMOVAL to CHECK #
 ##############################
-# Demo condition only (not in the SDC): hold uncertainty 0.05 -> 0.07 ns makes the paths with
-# less than 0.02 ns hold slack fail. Aim for a few failing paths: if there are too many, use a
-# smaller value (0.06); if there are none, use a larger one (0.08).
-#set_interactive_constraint_modes [all_constraint_modes -active]
-#set_clock_uncertainty -hold 0.07 [get_clocks PCLK]
+# Violating end points: u_txf/wp_reg_0/RN ... u_txf/wp_reg_3/RN (removal, -0.004 ... -0.005 ns)
 #report_analysis_coverage
-#file mkdir tempus_reports
-#report_timing -early -max_paths 10 > tempus_reports/demo_hold_before.rpt
 
 #######################
-### ECO 0: FIX HOLD ###
+## ECO 0: FIX REMOVAL #
 #######################
-# GUI way (lab): Timing SI -> Debug Timing -> Browse -> Generate (Check Type Hold)
+# GUI way (lab): Timing SI -> Debug Timing -> Browse -> Generate (violating paths)
 # Select a path -> right click -> Show Timing Path Analyzer
 # Interactive ECO/WhatIf -> Add Repeater -> Evaluation Type Early -> New Cells BUFX2 -> Apply
-# Command way: one repeater on the last net before each failing end point, e.g.
-#add_repeater -cell BUFX2 -net <net name from demo_hold_before.rpt>
+# Command way: one BUFX2 per pin. One repeater for the four pins was refused:
+# -relativeDistToSink 0 takes a single sink only (IMPOPT-3724), 1 needs all sinks of the net (IMPOPT-6108)
+# The slack shown by -evaluate_only stayed negative for a single pin (the other three still violate,
+# assumed), so judge by report_analysis_coverage after the four insertions.
+#set pins {u_txf/wp_reg_0/RN u_txf/wp_reg_1/RN u_txf/wp_reg_2/RN u_txf/wp_reg_3/RN}
+#foreach p $pins { add_repeater -term $p -cell BUFX2 -relativeDistToSink 0 }
 
 #######################
 #### ECO 1 : CHECK ####
 #######################
 #report_analysis_coverage                ;# violated checks should be 0 again
 #report_analysis_coverage -check_type data_setup -verbose untested -exclude_untested const
-#report_timing -early -max_paths 10 > tempus_reports/demo_hold_after.rpt
+#report_timing -early -max_paths 10 > tempus_reports/eco_hold_after.rpt
+#report_timing -check_type removal  -max_paths 6 > tempus_reports/eco_removal_after.rpt
+#report_timing -check_type recovery -max_paths 1 > tempus_reports/eco_recovery_after.rpt
 
 #write_eco -format innovus -output innovus.eco   ;# last action of the ECO
 
@@ -80,6 +83,6 @@ exit
 ##################
 #### FILE OUT ####
 ##################
-# Demo design after the ECO: other names, the real outputs of all.tcl stay as they are
+# Final SDF files for the post-layout simulation (sim/ip_uart run_post_max.tcl / run_post_min.tcl)
 #write_sdf -view FUNC_SS_WORST uart_top_eco_slow.sdf
 #write_sdf -view FUNC_FF_BEST  uart_top_eco_fast.sdf

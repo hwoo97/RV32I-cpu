@@ -6,7 +6,7 @@
 | 비교 | golden (기준) | revised (비교 대상) | 스크립트 |
 |------|------|------|------|
 | RTL ↔ 합성 | `rtl/ip_uart` 6개 파일 | `syn/ip_uart/mapped/uart_top_syn_final.v` | [script_rtl2syn.tcl](script_rtl2syn.tcl) |
-| 합성 ↔ PnR | 위 합성 넷리스트 | `pnr/ip_uart/uart_top_pnr.v` (계층 넷리스트) | [script_syn2pnr.tcl](script_syn2pnr.tcl) |
+| 합성 ↔ PnR | 위 합성 넷리스트 | `pnr/ip_uart/uart_top_pnr_eco.v` (ECO 뒤 계층 넷리스트) | [script_syn2pnr.tcl](script_syn2pnr.tcl) |
 
 ## 실습 스크립트와 다른 점
 - **경로:** 이 폴더(`ec/ip_uart`)에서 실행하는 저장소 상대 경로입니다.
@@ -19,7 +19,7 @@
 
 1. **학교 서버에서 묶기.** 저장소 루트에서 실행합니다. 합성과 PnR(계층 넷리스트)이 끝난 상태여야 합니다.
    ```
-   tar czf ~/lec_ip_uart.tar.gz ec/ip_uart rtl/ip_uart syn/ip_uart/mapped/uart_top_syn_final.v pnr/ip_uart/uart_top_pnr.v
+   tar czf ~/lec_ip_uart.tar.gz ec/ip_uart rtl/ip_uart syn/ip_uart/mapped/uart_top_syn_final.v pnr/ip_uart/uart_top_pnr_eco.v
    ```
 2. **LEC 서버로 옮겨 풀기.** 이전에 풀어 둔 폴더가 있으면 먼저 지웁니다.
    ```

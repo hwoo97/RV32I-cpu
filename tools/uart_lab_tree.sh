@@ -99,7 +99,7 @@ Run order (each step in its own folder):
   1. RTL sim    cd SIM ; source run_function.tcl        (SimVision: run -> PASS line)
   2. Synthesis  cd SYN ; ./run_synthesis                (or genus, source ./script/uart_top_45nm.tcl)
   3. PnR        cd PNR ; innovus, source all.tcl
-  3b. STA / ECO cd PNR ; tempus (tempus.tcl Practice 0; ECO demo: Practice 1 -> innovus, source eco.tcl -> Practice 2)
+  3b. STA / ECO cd PNR ; tempus (tempus.tcl Practice 0; ECO: Practice 1 -> innovus, source eco.tcl -> Practice 2)
   4. Gate sim   cd SIM ; source run_post_max.tcl / run_post_min.tcl
   5. LEC        tar czf ~/lec_uart.tar.gz TOP (from the folder above TOP), on the LEC server:
                 cd TOP/EC ; lec -xl -dofile script_rtl2syn.tcl / script_syn2pnr.tcl
