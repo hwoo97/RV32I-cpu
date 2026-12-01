@@ -39,7 +39,9 @@
 | 합성 | `syn/ch06_uartip/run_synthesis`, `script/rv32i_chip_45nm.tcl`, `cons/rv32i_chip.sdc` | **MET** (2026-11-26) |
 | Pre-layout | `sim/ch06_uartip/run_pre.tcl` (합성 넷리스트 + Genus SDF, 13 ns) | **PASS** (2026-11-26) |
 | PnR | `pnr/ch06_uartip/all.tcl`, `rv32i_chip.mmmc.view`, `rv32i_chip_func.sdc`, `rv32i_chip.io` | **완료** (2026-11-27, 6차 실행) — DRC 0, setup +0.038, hold +0.021. 문제와 수정은 아래 |
-| Post-layout, STA·ECO, LEC | (다음 단계) | — |
+| STA (Tempus) | `pnr/ch06_uartip/tempus.tcl` (`RouteDesign_for_ECO`, single) | **위반 0, ECO 없음** (2026-12-01). 결과는 아래 |
+| Post-layout | `sim/ch06_uartip/run_post_max.tcl`, `run_post_min.tcl` (PnR 넷리스트 + Tempus SDF, 13 ns) | 미실행 |
+| LEC | (다음 단계) | — |
 
 ### 결과 (학교 서버)
 | 날짜 | 단계 | 결과 |
@@ -87,3 +89,21 @@
 - IMPDF-1012 경고 12,622개: CTS 뒤 `saveDesign -def`에서 hold 수정 넷(`FE_PHN...`)의 임시 배선이 상태 불명이라 무시됨. `routeDesign`이 다시 배선하므로 영향 없음
 - Filler 뒤 `checkPlace`: 배치 117,480개(Fixed 31), 미배치 0, 밀도 100 %, 위반 줄 없음
 - 전력 (Innovus `report_power`, 정적, FUNC_SS_WORST 0.9 V 125 °C, 입력 활동도 기본 0.2, 13 ns — **추정치**): 합계 **39.52 mW** = 내부 29.69 + 스위칭 3.63 + 누설 6.20. 묶음별: IO 패드 38.75 mW(98.05 %), 순차 0.390, 조합 0.300, 클럭 트리 0.081 mW → MCU 로직은 약 0.77 mW, 패드가 거의 전부. `run1/rv32i_chip.rpt`는 레일 분석용 셀별 표라 합계는 일반 형식 `reports/power_summary.rpt`에서 확인
+
+### Tempus STA 결과 (2026-12-01, single)
+| 항목 | 결과 |
+|------|------|
+| Setup / Hold | 3,139 Met / 위반 0 / Untested 18 (각각 3,157개 중) |
+| Recovery / Removal | 595 Met / 위반 0 / Untested 19 (각각 614개 중) |
+| ExternalDelay (Early / Late) | 81 / 81 Met |
+| PulseWidth, DataCheck | 위반 0 (Untested 614, 17 × 2) |
+| 최악 setup | **+0.038** — `RAM_RDATA` 입력 패드 → 레지스터 파일 24번 비트. Innovus 최종(OCV) +0.038과 같음 |
+| 최악 hold | **+0.021** — CSR `mtval`, 타이머 `en`. Innovus 최종 +0.021과 같음 |
+| 최악 removal / recovery | +0.030 (타이머 `cmp`, UART TX `shift`) / +11.538 |
+| vclk 지연 | 0.604 ns가 적용됨. IMEM_ADDR 출력 경로 +0.141 |
+| RC | real net 11,285 / 11,466 = 98.42 %. 미적용 181개 = 신호 패드 수(PADDI 100 + PADDO 65 + PADDB 16)와 같고, 확인한 목록 48개가 모두 칩 포트 넷 |
+
+- 판정: 위반 0이라 ECO를 하지 않음. UART IP 블록과 달리 리셋이 2단 동기화기에서 나와 Removal 위반이 없음
+- Untested 18(Setup·Hold)은 false path 입력 수(GPIO 16 + UART_RX + EXT_IRQ)와 같고, 19(Recovery·Removal)는 DataCheck 17 + 리셋 동기화기 2와 같음(개수 대조, 이름은 확인하지 않음)
+- `check_timing`: `no_input_delay` 38 = 입력 19개 × 뷰 2, `no_drive` 232 = 입력 116개 × 뷰 2와 개수가 같음. `uncons_endpoint` 38의 이름은 미확인
+- 한계: single 모드는 OCV·SI를 포함하지 않음. OCV는 Innovus 최종(setup +0.038, hold +0.021)에서 확인

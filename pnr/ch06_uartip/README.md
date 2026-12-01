@@ -7,6 +7,7 @@
 | `all.tcl` | InitDesign → PowerPlan → Placement → CTS → Route → Power → Chip Finish → Write Out |
 | `rv32i_chip.mmmc.view` | 실습 mmmc와 같은 BEST/WORST RC(단 `-cap_table` 뺌, 45 nm QRC tech 파일만), FF/SS 라이브러리 + 패드 라이브러리. 제약 모드 2개(`FUNC_S`, `FUNC_F`, 같은 SDC) |
 | `rv32i_chip_func.sdc` | 13 ns 목표. 합성 SDC와 주기만 다름(가상 클럭 `vclk`, 메모리 핀 예산 같음) |
+| `tempus.tcl` | 사인오프 STA(`RouteDesign_for_ECO`, single). Practice 0만 사용, 1·2는 위반이 있을 때의 ECO 틀 |
 | `rv32i_chip.io` | 패드 순서. `pnr/ch06_chip/rv32i_chip.io`와 같음(칩 핀이 바뀌지 않음) |
 
 ## 실습 all.tcl과 다른 점
@@ -41,3 +42,4 @@ Innovus 프롬프트에서 `source all.tcl`(전체) 또는 구역별로 붙여 �
 | Write Out | `rv32i_chip_pnr.v`, `rv32i_chip_slow.sdf`, `rv32i_chip_fast.sdf` |
 
 - 서버 실행(2026-11-27): DRC 0, 최종 setup +0.038, hold +0.021. 단계별 결과는 [design.md](../../03_chapters/ch06_uartip/design.md) "PnR 결과"
+- Tempus(`tempus.tcl`, 2026-12-01): 위반 0 → ECO 없음. setup +0.038, hold +0.021, removal +0.030. 결과는 design.md "Tempus STA 결과"
