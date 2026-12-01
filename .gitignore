@@ -83,6 +83,7 @@ ec/**/out/
 ec/**/log/
 ec/**/lib/
 ec/ip_uart/uart_defs.vh
+ec/ch06_uartip/*.vh
 *.jou
 *.str
 
