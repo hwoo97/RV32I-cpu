@@ -41,7 +41,7 @@
 | PnR | `pnr/ch06_uartip/all.tcl`, `rv32i_chip.mmmc.view`, `rv32i_chip_func.sdc`, `rv32i_chip.io` | **완료** (2026-11-27, 6차 실행) — DRC 0, setup +0.038, hold +0.021. 문제와 수정은 아래 |
 | STA (Tempus) | `pnr/ch06_uartip/tempus.tcl` (`RouteDesign_for_ECO`, single) | **위반 0, ECO 없음** (2026-12-01). 결과는 아래 |
 | Post-layout | `sim/ch06_uartip/run_post_max.tcl`, `run_post_min.tcl` (PnR 넷리스트 + Tempus SDF, 13 ns) | **PASS** (2026-12-01, 두 코너, Timing violation 0). 결과는 아래 |
-| LEC | `ec/ch06_uartip/script_rtl2syn.do`, `script_syn2pnr.do` | 미실행 |
+| LEC | `ec/ch06_uartip/script_rtl2syn.do`, `script_syn2pnr.do` | **PASS** (2026-12-01, 두 비교 모두 Equivalent 1,958) |
 
 ### 결과 (학교 서버)
 | 날짜 | 단계 | 결과 |
@@ -119,5 +119,5 @@
 
 - 위반 2건: `u_csr/mcause_code_reg_1`, `_2`의 hold, 클럭 7.022 ns·데이터 7.006 / 7.016 ns. 테스트벤치의 **첫 클럭 에지**(6.5 ns + 클럭 지연 0.522)이고 리셋(52 ns에 해제) 중이다. 시뮬 시작(0 ns)부터 안정되던 조합 회로가 느린 코너에서 이 에지와 겹친 것으로 추정(빠른 코너는 먼저 안정돼 0건). 실제 동작 구간의 위반은 없음
 - 조치: `chip_tb`에 `+CLK_DELAY_PS`(기본 0)를 넣고 `run_post_*.tcl`에서 첫 에지를 한 주기 늦춤 → 재실행에서 두 코너 모두 PASS(1,589 사이클, 예외 5, 인터럽트 2, 끝 20,722 ns), Timing violation 0, SDF `*E` 0. 추정한 원인과 맞음. PC xsim 회귀 통과(rv32ui 40, rv32mi 15, trap 3, uart 1)
-- SDF 경고는 두 실행에서 614와 729로 다름. 614는 RECREM 수와 같고 나머지 115는 빠른 코너에만 나온 `SDFNDP`(음수 경로 지연 처리로 추정, 값과 셀은 미확인)(경로 지연 적용은 두 코너 100 %)
+- SDF 경고는 두 실행에서 614와 729로 다름. 614는 RECREM 수와 같고 나머지 115는 빠른 코너에만 나온 `SDFNDP`(음수 지연을 0으로 바꿈). 확인한 5개가 모두 입력 패드 `IOPATH PAD Y`이고 개수가 `CLK`를 뺀 입력·양방향 패드 수(116 − 1)와 같음. 예 하나: 상승 −0.072 ns(0으로 바뀜), 하강 +0.368 ns. SDC가 `CLK` 외 입력에 전이 0.5 ns를 주어 50 % 기준 지연이 음수가 된 것으로 추정. 이 시뮬에서는 입력 패드 상승이 SDF보다 0.07 ns쯤 늦어 hold에 유리하므로, 입력 패드에서 시작하는 경로의 hold는 Tempus로 판정 (경로 지연 적용은 두 코너 100 %)
 - 리셋 recovery/removal은 셀 모델에 맞는 검사가 없어 Tempus STA로만 확인
