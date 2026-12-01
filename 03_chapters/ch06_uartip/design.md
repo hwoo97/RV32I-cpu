@@ -40,7 +40,7 @@
 | Pre-layout | `sim/ch06_uartip/run_pre.tcl` (합성 넷리스트 + Genus SDF, 13 ns) | **PASS** (2026-11-26) |
 | PnR | `pnr/ch06_uartip/all.tcl`, `rv32i_chip.mmmc.view`, `rv32i_chip_func.sdc`, `rv32i_chip.io` | **완료** (2026-11-27, 6차 실행) — DRC 0, setup +0.038, hold +0.021. 문제와 수정은 아래 |
 | STA (Tempus) | `pnr/ch06_uartip/tempus.tcl` (`RouteDesign_for_ECO`, single) | **위반 0, ECO 없음** (2026-12-01). 결과는 아래 |
-| Post-layout | `sim/ch06_uartip/run_post_max.tcl`, `run_post_min.tcl` (PnR 넷리스트 + Tempus SDF, 13 ns) | 미실행 |
+| Post-layout | `sim/ch06_uartip/run_post_max.tcl`, `run_post_min.tcl` (PnR 넷리스트 + Tempus SDF, 13 ns) | 1차 실행 PASS, 느린 코너 Timing violation 2건 → 테스트벤치 수정 뒤 재실행 예정. 결과는 아래 |
 | LEC | (다음 단계) | — |
 
 ### 결과 (학교 서버)
@@ -107,3 +107,16 @@
 - Untested 18(Setup·Hold)은 false path 입력 수(GPIO 16 + UART_RX + EXT_IRQ)와 같고, 19(Recovery·Removal)는 DataCheck 17 + 리셋 동기화기 2와 같음(개수 대조, 이름은 확인하지 않음)
 - `check_timing`: `no_input_delay` 38 = 입력 19개 × 뷰 2, `no_drive` 232 = 입력 116개 × 뷰 2와 개수가 같음. `uncons_endpoint` 38의 이름은 미확인
 - 한계: single 모드는 OCV·SI를 포함하지 않음. OCV는 Innovus 최종(setup +0.038, hold +0.021)에서 확인
+
+### Post-layout 결과 (1차, 2026-12-01)
+| 항목 | max (slow) | min (fast) |
+|------|------|------|
+| 결과 | PASS `uart_irq.hex`, 1,589 사이클, 예외 5, 인터럽트 2 (RTL과 같음) | PASS, 같음 |
+| Timing violation | **2** (아래) | 0 |
+| SDF `*E` / SDFINF | 0 / 0 | 0 / 0 |
+| SDF 경로 지연 | 27,570 / 27,570 = 100 % | 같음 |
+| SDF 타이밍 검사 | 10,699 / 11,927 = 89.70 % (`$setuphold` 6,331·`$width` 4,368 모두 적용, `$recovery` 614·`$hold` 614 적용 안 됨) | 같음 |
+
+- 위반 2건: `u_csr/mcause_code_reg_1`, `_2`의 hold, 클럭 7.022 ns·데이터 7.006 / 7.016 ns. 테스트벤치의 **첫 클럭 에지**(6.5 ns + 클럭 지연 0.522)이고 리셋(52 ns에 해제) 중이다. 시뮬 시작(0 ns)부터 안정되던 조합 회로가 느린 코너에서 이 에지와 겹친 것으로 추정(빠른 코너는 먼저 안정돼 0건). 실제 동작 구간의 위반은 없음
+- 확인 방법: `chip_tb`에 `+CLK_DELAY_PS`(기본 0)를 넣고 `run_post_*.tcl`에서 첫 에지를 한 주기 늦춤 → 재실행에서 0건이면 추정이 맞음 (미실행). PC xsim 회귀는 통과
+- 리셋 recovery/removal은 셀 모델에 맞는 검사가 없어 Tempus STA로만 확인

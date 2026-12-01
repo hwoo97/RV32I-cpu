@@ -5,6 +5,8 @@
 //      IMEM port A <- IMEM_ADDR, IMEM port B (data-side read) <- DADDR, DMEM <- DADDR / RAM_WSTRB / RAM_WDATA
 //  - +HEX=<file>, +MAXCYC=<dec>, +TRACE (as in mcu_exc_tb), +PERIOD_PS=<dec> clock period in ps
 //    (default 10000 = 10 ns; the gate-level run after PnR uses the PnR target, e.g. 13000)
+//  - +CLK_DELAY_PS=<dec> (default 0): extra time before the first clock edge. In the slow gate-level run
+//    the logic is still settling from time 0 when the first edge comes half a period later
 //  - Reset is held for 4 clock cycles (gate-level: the reset pad and the clock tree have delays)
 //  - Gate-level run (PnR netlist + SDF): sim/ch06_exception/run_chip_gate.sh
 //  - Result: stores to the TOHOST words at the end of DMEM, watched on the chip pins (DMEM write pins)
@@ -13,10 +15,12 @@
 //  - Pad models: sim/ch06_exception/pad_models.v on this PC, the PDK pad models on the server
 module chip_tb;
     reg  clk = 0, rst_n = 0;
-    integer period_ps;
+    integer period_ps, clk_delay_ps;
     initial begin
         if (!$value$plusargs("PERIOD_PS=%d", period_ps)) period_ps = 10000;
         $display("clock period: %0d ps", period_ps);
+        if (!$value$plusargs("CLK_DELAY_PS=%d", clk_delay_ps)) clk_delay_ps = 0;
+        #(clk_delay_ps / 1000.0);
         forever #(period_ps / 2000.0) clk = ~clk;
     end
 

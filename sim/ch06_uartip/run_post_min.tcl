@@ -8,6 +8,8 @@
 #                    because of +define+GATE_SDF_MIN
 # - -neg_tchk        : keep negative setup / hold values from the SDF
 # - +PERIOD_PS=13000 : the 13 ns target clock of the PnR
+# - +CLK_DELAY_PS=13000 : the first clock edge comes one period later, after the logic has settled
+#   from time 0 (first slow run: 2 hold violations at 7 ns, in reset, at the very first edge)
 # - memories (mcu_imem / mcu_dmem) stay behavioral models outside the chip, as in the RTL run
 # - the cell and pad models are the slow library Verilog; the delays come from the SDF
 # - the PnR netlist has no power pads (all.tcl saveNetlist -excludeCellInst); pad_power.v is harmless
@@ -43,6 +45,7 @@ xrun -64bit \
      -top chip_tb \
      +HEX=$HEX \
      +PERIOD_PS=13000 \
+     +CLK_DELAY_PS=13000 \
      +MAXCYC=400000 \
      -l post_sim_min.log
 
