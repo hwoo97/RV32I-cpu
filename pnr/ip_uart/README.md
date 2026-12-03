@@ -9,6 +9,7 @@
 | `uart_top_func.sdc` | 목표 5 ns(200 MHz), 합성 SDC와 주기·입출력 지연만 다름 |
 | `tempus.tcl` | 실습 Tempus 스크립트 형식: Practice 0 사인오프 STA, Practice 1 ECO(hold 수정 → `innovus.eco`), Practice 2 ECO 뒤 STA·SDF |
 | `eco.tcl` | 실습 6_ECO.tcl 형식: `innovus.eco` 반영 → single 모드 최적화 → 타이밍·DRC·연결 → Filler → 출력(`_eco` 이름) |
+| `eco2.tcl` | 두 번째 ECO (OCV 5 % 디레이트에서 찾은 hold 위반): `innovus_eco2.eco` 반영 → 최적화 → 검사 → Filler → 출력(같은 `_eco` 이름) |
 
 ## 실습 all.tcl과 다른 점
 | 실습(칩) | UART IP(블록) |
@@ -81,9 +82,29 @@ Innovus 프롬프트에서 `source all.tcl` (전체) 또는 구역별로 붙여 
 - 버퍼 1개로 네 핀을 묶는 것은 `add_repeater`가 거부: `-relativeDistToSink 0`은 핀 하나만(IMPOPT-3724), 1은 넷의 모든 핀일 때만(IMPOPT-6108) → 핀마다 하나씩
 - Untested(ExternalDelay 11, PulseWidth 185, Recovery·Removal 18, DataCheck 18)는 ECO 전과 같음. 이유는 미확인
 - SDF: Tempus `write_sdf` 경고에 따라 `-recompute_parallel_arcs`로 다시 씀(값이 바뀌었는지는 비교하지 않음). Post-layout은 이 SDF로 실행
-- 한계: Tempus는 single 모드라 OCV와 SI(크로스토크)를 포함하지 않음(로그 IMPESI-4001). ECO 뒤 OCV는 확인하지 않음. 로그의 IMPFP-10172, IMPSP-5234, IMPTCM-10은 DB를 읽을 때 난 것으로 보이며 타이밍 영향은 미확인
+- 한계: Tempus는 single 모드라 OCV와 SI(크로스토크)를 포함하지 않음(로그 IMPESI-4001). → OCV는 2026-12-04에 따로 확인(아래 절). 로그의 IMPFP-10172, IMPSP-5234, IMPTCM-10은 DB를 읽을 때 난 것으로 보이며 타이밍 영향은 미확인
 
 > 아래 결과와 위 2026-11-26 Tempus 결과는 **cap table을 쓴 이전 설정**의 값입니다.
+
+### OCV 사인오프와 두 번째 ECO (2026-12-04)
+Tempus에서 분석 모드를 OCV + CPPR로 바꾸고 디레이트 5 %(늦은 쪽 1.05, 빠른 쪽 0.95, 셀·배선, 데이터·클럭 모두 — 가정값)를 넣어 다시 검사 (`tempus.tcl` Practice 3).
+
+| 조건 | Setup 최악 | Hold·Removal 최악 | 위반 |
+|------|------|------|------|
+| single, 첫 ECO 뒤 | +0.129 | +0.007 (`u_rx/rx_s_reg`) | 0 |
+| OCV + early 0.95만 (late 누락) | +0.129 | +0.001 | 0 |
+| OCV + 5 %, 첫 ECO 뒤 | +0.041 (`prdata[3]` 출력) | **−0.001** (`u_rx/rx_m_reg` → `rx_s_reg`) | **hold 1** |
+| OCV + 5 %, **두 번째 ECO 뒤 (최종)** | **+0.041** | **+0.016** (`u_txf/wp_reg_0~3` Removal) | **0** |
+| single, 두 번째 ECO 뒤 (Innovus) | +0.129 (reg2reg +2.552) | +0.020 (reg2reg +0.026) | 0 |
+
+- 위반 경로: 수신 2단 동기화기의 1단 → 2단. 두 플립플롭 모두 하강 에지(`DFFNSRX1`), 사이에 로직 없음 → 데이터 지연이 clk→Q 0.057 ns뿐. 필요 시간의 대부분이 SDC hold 불확실성 0.050 ns
+- 두 번째 ECO: `rx_s_reg/D` 앞에 BUFX2 1개(`FE_ECOC4_rx_m`). 평가 −0.0011 → +0.0166, 추가 뒤 +0.017
+- Innovus: 첫 ECO가 들어간 `RouteDesign_ECO_mmmc1`에 반영(`eco2.tcl`) → setup +0.129, hold +0.020, DRV 0, DRC 0, 연결 0, 밀도 70.093 → 70.114 %. `FE_ECOC` 5개
+- Post-layout max/min PASS(3,517 검사), Timing violation 0, SDF 경로 지연 3,755 / 3,755 = 100 % (첫 ECO 뒤 3,754에서 버퍼 1개만큼 늘어남)
+- 첫 ECO 출력은 `_eco1` 이름으로 보관(서버)
+- `report_timing_derate`로 Late·Early가 모두 들어갔는지 확인해야 함: 첫 시도에서 late 줄이 빠져 setup이 single과 같게 나옴
+- 한계: SI(크로스토크)는 여전히 제외 (RC에 결합 용량 없음). 디레이트 5 %는 공정이 정해 준 값이 아니라 가정
+- 미검증: 두 번째 ECO 뒤 syn2pnr LEC (버퍼 추가뿐이라 논리 같음으로 봄)
 
 ## 결과 (2026-11-24 서버 실행, cap table 사용)
 | 항목 | 결과 |

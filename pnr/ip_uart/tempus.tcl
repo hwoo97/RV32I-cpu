@@ -86,3 +86,35 @@ exit
 # Final SDF files for the post-layout simulation (sim/ip_uart run_post_max.tcl / run_post_min.tcl)
 #write_sdf -view FUNC_SS_WORST -recompute_parallel_arcs uart_top_eco_slow.sdf
 #write_sdf -view FUNC_FF_BEST  -recompute_parallel_arcs uart_top_eco_fast.sdf
+
+## Practice 3. OCV sign-off with derating (2026-12-04)
+################
+# Single mode has no on-chip variation. Here: OCV with CPPR and a 5 % derate (assumption: late 1.05,
+# early 0.95, cell and net delays, data and clock paths). Write the SDF files before the derates
+# (otherwise the SDF delays carry the 5 %). -check_type cannot be combined with -early / -late.
+# Result on ChipFinish_after_ECO (first ECO): setup +0.041, hold -0.001 on u_rx/rx_m_reg -> rx_s_reg
+# (the 2-FF synchronizer, falling edge, no logic between) -> second ECO below.
+#read_design ChipFinish_after_ECO.dat uart_top
+#set_analysis_mode -analysisType onChipVariation -cppr both    ;# CPPR default is none
+#set_timing_derate -late 1.05
+#set_timing_derate -early 0.95
+#report_timing_derate                     ;# check: Late 1.050 and Early 0.950 in both corners
+#report_analysis_coverage
+#report_timing -late  -max_paths 5 > tempus_reports/ocv5_setup.rpt
+#report_timing -early -max_paths 5 > tempus_reports/ocv5_hold.rpt
+
+## Second ECO (in the same OCV session): one BUFX2 in front of the synchronizer pin
+#add_repeater -term u_rx/rx_s_reg/D -cell BUFX2 -evaluate_only -early -relativeDistToSink 0   ;# -0.0011 -> +0.0166
+#add_repeater -term u_rx/rx_s_reg/D -cell BUFX2 -relativeDistToSink 0
+#report_analysis_coverage                 ;# violated 0
+#write_eco -format innovus -output innovus_eco2.eco      ;# applied by eco2.tcl
+
+## Final check of ChipFinish_after_ECO2 (eco2.tcl): SDF first (no derate), then OCV + 5 %
+#read_design ChipFinish_after_ECO2.dat uart_top
+#report_analysis_coverage
+#write_sdf -view FUNC_SS_WORST -recompute_parallel_arcs uart_top_eco_slow.sdf
+#write_sdf -view FUNC_FF_BEST  -recompute_parallel_arcs uart_top_eco_fast.sdf
+#set_analysis_mode -analysisType onChipVariation -cppr both
+#set_timing_derate -late 1.05
+#set_timing_derate -early 0.95
+#report_analysis_coverage                 ;# violated 0 (2026-12-04)
