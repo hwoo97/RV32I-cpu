@@ -40,8 +40,8 @@
 | 합성 | `syn/ch06_uartip/run_synthesis`, `script/rv32i_chip_45nm.tcl`, `cons/rv32i_chip.sdc` | **MET** (2026-11-26) |
 | Pre-layout | `sim/ch06_uartip/run_pre.tcl` (합성 넷리스트 + Genus SDF, 13 ns) | **PASS** (2026-11-26) |
 | PnR | `pnr/ch06_uartip/all.tcl`, `rv32i_chip.mmmc.view`, `rv32i_chip_func.sdc`, `rv32i_chip.io` | **완료** (2026-11-27, 6차 실행) — DRC 0, setup +0.038, hold +0.021. 문제와 수정은 아래 |
-| STA (Tempus) | `pnr/ch06_uartip/tempus.tcl` (`RouteDesign_for_ECO`, single) | **위반 0, ECO 없음** (2026-12-01). 결과는 아래 |
-| Post-layout | `sim/ch06_uartip/run_post_max.tcl`, `run_post_min.tcl` (PnR 넷리스트 + Tempus SDF, 13 ns) | **PASS** (2026-12-01, 두 코너, Timing violation 0). 결과는 아래 |
+| STA (Tempus) | `pnr/ch06_uartip/tempus.tcl` (`RouteDesign_for_ECO`, single) | **위반 0, ECO 없음** (2026-12-01). OCV 5 %에서 hold 22개 → `ocv_hold_fix.tcl`로 수정, hold 위반 0 (2026-12-04). 결과는 아래 |
+| Post-layout | `sim/ch06_uartip/run_post_max.tcl`, `run_post_min.tcl` (PnR 넷리스트 + Tempus SDF, 13 ns) | **PASS** (2026-12-01, 두 코너, Timing violation 0). hold 수정 뒤 다시 PASS (2026-12-04). 결과는 아래 |
 | LEC | `ec/ch06_uartip/script_rtl2syn.do`, `script_syn2pnr.do` | **PASS** (2026-12-01, 두 비교 모두 Equivalent 1,958) |
 
 ### 결과 (학교 서버)
@@ -108,7 +108,21 @@
 - 판정: 위반 0이라 ECO를 하지 않음. UART IP 블록과 달리 리셋이 2단 동기화기에서 나와 Removal 위반이 없음
 - Untested 18(Setup·Hold)은 false path 입력 수(GPIO 16 + UART_RX + EXT_IRQ)와 같고, 19(Recovery·Removal)는 DataCheck 17 + 리셋 동기화기 2와 같음(개수 대조, 이름은 확인하지 않음)
 - `check_timing`: `no_input_delay` 38 = 입력 19개 × 뷰 2, `no_drive` 232 = 입력 116개 × 뷰 2와 개수가 같음. `uncons_endpoint` 38의 이름은 미확인
-- 한계: single 모드는 OCV·SI를 포함하지 않음. OCV는 Innovus 최종(setup +0.038, hold +0.021)에서 확인
+- 한계: single 모드는 OCV·SI를 포함하지 않음. OCV는 Innovus 최종(setup +0.038, hold +0.021)에서 확인 → 디레이트를 넣은 OCV는 아래 절(2026-12-04)
+
+### OCV 5 % 사인오프와 hold 수정 (2026-12-04)
+Tempus OCV + CPPR, 디레이트 late 1.05 / early 0.95(가정값). 표와 명령은 [pnr/ch06_uartip README](../../pnr/ch06_uartip/README.md) 마지막 절.
+
+| 항목 | 수정 전 (`ChipFinish`) | 수정 뒤 (`ChipFinish_OCVfix`) |
+|------|------|------|
+| Hold (OCV 5 %) | **위반 22**, 최악 −0.001 (UART·GPIO·타이머·CSR) | **위반 0**, 최악 +0.019 |
+| Setup (OCV 5 %) | 위반 897, 최악 −0.230 (IO 경로만) | 같음 (−0.231, 기록만) |
+| Innovus 최종 (디레이트 없음) | setup +0.038 / hold +0.021 | setup +0.036 / hold +0.040 |
+| 셀 / 밀도 | 11,604 / 1.660 % | 12,134 / 1.710 % |
+| Post-layout max · min | PASS | **PASS**, Timing violation 0, 경로 지연 28,100 = 100 % |
+
+- 판단: 칩 안 hold는 고치고, IO setup은 칩 밖 메모리 왕복 예산 문제라 기록만 함 (UART IP 블록은 같은 검사에서 hold 1개를 ECO로 고침)
+- 미검증: 수정 뒤 syn2pnr LEC
 
 ### Post-layout 결과 (2026-12-01, 위반 수는 1차 → 재실행)
 | 항목 | max (slow) | min (fast) |

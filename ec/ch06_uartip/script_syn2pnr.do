@@ -3,7 +3,8 @@
 //   lec -xl -dofile script_syn2pnr.do       (or start lec -xl and paste the lines one by one)
 // Before the first run (see README): mkdir log lib ; link the cell and pad models into lib/ (PDK, not committed)
 // The PnR netlist is hierarchical and has no power pads (pnr/ch06_uartip/all.tcl, saveNetlist -excludeCellInst);
-// no ECO was needed (Tempus 2026-12-01), so it is the netlist of all.tcl.
+// no ECO was needed (Tempus 2026-12-01). Since 2026-12-04 the same file name holds the netlist of
+// pnr/ch06_uartip/ocv_hold_fix.tcl (hold fix for the OCV 5 % derate: delay and buffer cells only).
 
 set log file ./log/syn2pnr.log -replace
 

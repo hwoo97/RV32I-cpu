@@ -7,6 +7,7 @@
 #               The pins / nets come from the Practice 0 reports, so they are not filled in yet
 #  Practice 2 : STA of the design after the ECO, SDF out (the Innovus side, eco.tcl, is written only
 #               if an ECO is needed)
+#  Practice 3 : OCV sign-off with a 5 % derate (2026-12-04) -> hold fix in Innovus (ocv_hold_fix.tcl)
 #  Notes
 #  - RST_N, GPIO, UART_RX and EXT_IRQ are false paths in the SDC. The flops use the reset of the
 #    two-flop synchronizer (rst_sync in rv32i_mcu), so recovery / removal from that flop is timed.
@@ -92,3 +93,33 @@ exit
 ##################
 #write_sdf -view FUNC_SS_WORST -recompute_parallel_arcs rv32i_chip_eco_slow.sdf
 #write_sdf -view FUNC_FF_BEST  -recompute_parallel_arcs rv32i_chip_eco_fast.sdf
+
+## Practice 3. OCV sign-off with derating (2026-12-04)
+################
+# Single mode has no on-chip variation. Here: OCV with CPPR and a 5 % derate (assumption: late 1.05,
+# early 0.95, cell and net delays, data and clock paths). Write the SDF files before the derates.
+# Result on ChipFinish (all.tcl): setup 897 violations (889 + ExternalDelay 8), worst -0.230
+# IMEM_DATA[20] -> TRAP, all IO paths (memory round trip outside the chip + pads; reg2reg +4.649):
+# recorded, not fixed. Hold 22 x -0.001 inside the chip (UART, GPIO, timer, CSR) -> ocv_hold_fix.tcl.
+#read_design ChipFinish.dat rv32i_chip
+#set_analysis_mode -analysisType onChipVariation -cppr both    ;# CPPR default is none
+#set_timing_derate -late 1.05
+#set_timing_derate -early 0.95
+#report_timing_derate                     ;# check: Late 1.050 and Early 0.950 in both corners
+#report_analysis_coverage
+#report_timing -late  -max_paths 5 > tempus_reports/ocv5_setup.rpt
+#report_timing -early -max_paths 5 > tempus_reports/ocv5_hold.rpt
+
+## Final check of ChipFinish_OCVfix (ocv_hold_fix.tcl): SDF first (no derate), then OCV + 5 %
+#read_design ChipFinish_OCVfix.dat rv32i_chip
+#report_annotated_parasitics
+#report_analysis_coverage
+#write_sdf -view FUNC_SS_WORST -recompute_parallel_arcs rv32i_chip_sta_slow.sdf
+#write_sdf -view FUNC_FF_BEST  -recompute_parallel_arcs rv32i_chip_sta_fast.sdf
+#set_analysis_mode -analysisType onChipVariation -cppr both
+#set_timing_derate -late 1.05
+#set_timing_derate -early 0.95
+#report_timing_derate
+#report_analysis_coverage                 ;# hold 0 violations, setup 889 + 8 (IO, same as before)
+#report_timing -late  -max_paths 5 > tempus_reports/ocv5_setup_fixed.rpt    ;# -0.231 IMEM_DATA[20] -> TRAP
+#report_timing -early -max_paths 5 > tempus_reports/ocv5_hold_fixed.rpt     ;# +0.019 u_txf/count_reg_3

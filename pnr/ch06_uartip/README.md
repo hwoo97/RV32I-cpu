@@ -7,7 +7,8 @@
 | `all.tcl` | InitDesign → PowerPlan → Placement → CTS → Route → Power → Chip Finish → Write Out |
 | `rv32i_chip.mmmc.view` | 실습 mmmc와 같은 BEST/WORST RC(단 `-cap_table` 뺌, 45 nm QRC tech 파일만), FF/SS 라이브러리 + 패드 라이브러리. 제약 모드 2개(`FUNC_S`, `FUNC_F`, 같은 SDC) |
 | `rv32i_chip_func.sdc` | 13 ns 목표. 합성 SDC와 주기만 다름(가상 클럭 `vclk`, 메모리 핀 예산 같음) |
-| `tempus.tcl` | 사인오프 STA(`RouteDesign_for_ECO`, single). Practice 0만 사용, 1·2는 위반이 있을 때의 ECO 틀 |
+| `tempus.tcl` | 사인오프 STA(`RouteDesign_for_ECO`, single). Practice 0 사용, 1·2는 위반이 있을 때의 ECO 틀, 3은 OCV + 5 % 디레이트 검사 (2026-12-04) |
+| `ocv_hold_fix.tcl` | OCV 5 % 디레이트에서 나온 hold 위반 22개를 Innovus `optDesign -postRoute -hold`로 수정 → 검사 → Filler → 출력(같은 이름) |
 | `rv32i_chip.io` | 패드 순서. `pnr/ch06_chip/rv32i_chip.io`와 같음(칩 핀이 바뀌지 않음) |
 
 ## 실습 all.tcl과 다른 점
@@ -43,3 +44,21 @@ Innovus 프롬프트에서 `source all.tcl`(전체) 또는 구역별로 붙여 �
 
 - 서버 실행(2026-11-27): DRC 0, 최종 setup +0.038, hold +0.021. 단계별 결과는 [design.md](../../03_chapters/ch06_uartip/design.md) "PnR 결과"
 - Tempus(`tempus.tcl`, 2026-12-01): 위반 0 → ECO 없음. setup +0.038, hold +0.021, removal +0.030. 결과는 design.md "Tempus STA 결과"
+
+## OCV 사인오프와 hold 수정 (2026-12-04)
+Tempus에서 OCV + CPPR, 디레이트 5 %(늦은 쪽 1.05, 빠른 쪽 0.95, 셀·배선, 데이터·클럭 — 가정값)로 다시 검사(`tempus.tcl` Practice 3).
+
+| 조건 | Setup | Hold |
+|------|------|------|
+| single (12-01) | +0.038, 위반 0 | +0.021, 위반 0 |
+| OCV + 5 %, `ChipFinish` | **−0.230, 위반 897** (889 + 외부 지연 8, 모두 IO 경로, reg2reg +4.649) | **−0.001, 위반 22** (UART·GPIO·타이머·CSR) |
+| Innovus OCV + 5 % hold 수정 뒤 (`RouteDesign`) | reg2reg +4.642, IO −0.230 (897) | +0.019, 위반 0 |
+| Innovus 최종 (Filler 뒤, 디레이트 없음) | +0.036 (reg2reg +5.043), 위반 0 | +0.040, 위반 0 |
+| **OCV + 5 %, `ChipFinish_OCVfix` (최종)** | −0.231, 위반 897 (같음, IMEM_DATA[20] → TRAP) | **+0.019, 위반 0** (`u_txf/count_reg_3`) |
+
+- hold 위반은 22개가 칩 여러 곳에 흩어져 있어 핀마다 ECO를 넣지 않고 Innovus hold 최적화를 같은 디레이트로 한 번 돌림(`ocv_hold_fix.tcl`) → 셀 +530(12,134: DLY 392 → 425, CLKBUF 366 → 863, BUF 98), 밀도 1.660 → 1.710 %
+- DRC 0, 연결 18(VDD·VSS IO 링 항목, 이전과 같음), checkPlace 배치 117,503 / 미배치 0, max_cap 16(GPIO, 기록만)
+- setup 위반은 모두 칩 밖 메모리 왕복(IMEM·DMEM 핀 예산)과 패드를 지나는 IO 경로. 칩 안 reg2reg는 여유 +4.6 ns 이상 → 기록만 함 (5 % 디레이트를 견디려면 주기 약 13.3 ns 필요)
+- Post-layout max/min PASS(1,589 사이클, 예외 5, 인터럽트 2), Timing violation 0 / 0, SDF `*E` 0, 경로 지연 28,100 / 28,100 = 100 %(이전 27,570에서 셀 530개만큼 늘어남), 타이밍 검사 89.70 %(이전과 같음)
+- 이전 출력은 서버에서 `_v1` 이름으로 보관
+- 한계: SI(크로스토크) 제외, 디레이트 5 %는 가정값. 미검증: 수정 뒤 syn2pnr LEC (버퍼·지연 셀 추가뿐)
