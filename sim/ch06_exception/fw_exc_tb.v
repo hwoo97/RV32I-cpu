@@ -6,6 +6,8 @@
 //  - +HEX=<file>     program image (fw/hex/<prog>.hex)
 //  - +EXP=<file>     expected UART text (default: the HEX path with ".hex" replaced by ".exp")
 //  - +MAXCYC=<dec>   max cycles (default 2000000)
+//  - +UART_OVS=<n>   clocks per bit = n x (divider + 1): 1 for the simple UART (default), 16 for the UART IP
+//                    (the ch06_uartip MCU, sim/ch06_uartip/run_fw_tests.py)
 //  - UART decoder on uart_tx: the bit time is read from the UART's BAUDDIV register at each start bit,
 //    each bit is sampled in its middle, a stop bit of 0 is a FAIL. Decoded text is printed as "UART| ..."
 //  - PASS = firmware stored FINISH = 1 to TOHOST at the end of DMEM (main returned 0) and the UART text equals the expected file
@@ -38,7 +40,7 @@ module fw_exc_tb;
 
     // ---------------- program load ----------------
     reg [8*256:1] hex, exp;
-    integer maxcyc, cycles, i;
+    integer maxcyc, cycles, i, ovs;
     initial begin
         if (!$value$plusargs("HEX=%s", hex)) begin
             $display("FAIL: +HEX=<file> not given");
@@ -49,6 +51,7 @@ module fw_exc_tb;
             exp[32:1] = ".exp";               // the last 4 characters ".hex" -> ".exp"
         end
         if (!$value$plusargs("MAXCYC=%d", maxcyc)) maxcyc = 2000000;
+        if (!$value$plusargs("UART_OVS=%d", ovs)) ovs = 1;
         for (i = 0; i < (1 << 12); i = i + 1) begin
             dut.u_imem.mem[i] = 32'h0000_0013;      // nop
             dut.u_dmem.mem[i] = 32'h0000_0000;
@@ -65,7 +68,7 @@ module fw_exc_tb;
     always begin
         @(negedge uart_tx);
         if (rst_n) begin
-            bitclk = dut.u_mcu.u_uart.div + 1;
+            bitclk = ovs * (dut.u_mcu.u_uart.div + 1);
             repeat (bitclk / 2) @(posedge clk);
             if (uart_tx === 1'b0) begin         // still low in the middle of the start bit
                 for (k = 0; k < 8; k = k + 1) begin

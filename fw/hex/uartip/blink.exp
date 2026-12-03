@@ -1,0 +1,9 @@
+blink: RV32I MCU with UART IP
+step 1 led 0
+step 2 led 1
+step 3 led 2
+step 4 led 3
+step 5 led 4
+step 6 led 5
+step 7 led 6
+step 8 led 7

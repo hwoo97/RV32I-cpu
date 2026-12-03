@@ -30,7 +30,8 @@
 | 2026-11-26 | rv32ui / rv32mi / trap / uart | **40/40, 15/15, 3/3, 1/1 PASS** (`uart_irq` 1,590 사이클, 인터럽트 2) |
 | 2026-11-26 | 버그 확인: irq OR를 뺀 RTL | `uart_irq` 시험 3(인터럽트)에서 FAIL → 시험이 연결을 확인함 |
 
-- 미검증: C 펌웨어(`fw/common/uart.c`)는 아직 예전 UART 레지스터 맵이라 이 칩에서 `printf`가 동작하지 않음(펌웨어 시험은 ch06_exception 칩으로만 실행). FPGA(`mcu_top.v`)는 실행하지 않음
+- C 펌웨어 (2026-12-03): `fw/common/uart.c`·`mcu.h`에 UART IP 맵을 `UART_IP`로 추가, `make UART=ip`로 빌드 → `python sim/ch06_uartip/run_fw_tests.py`: **hello PASS** (31,062 사이클, UART 191글자, 기존 UART 칩 24,366 사이클과 같은 출력). 반대 확인: 같은 hex를 기존 UART 비트 길이(`+UART_OVS=1`)로 해석하면 FAIL. 기존 칩 펌웨어 회귀(ch14a·ch06_exception hello)도 PASS
+- FPGA (2026-12-03, [fpga/ch06_uartip](../../fpga/ch06_uartip/README.md)): Core-5300 PL에 MCU 단독, MMCM 25 MHz, `fw/blink`(LED·스위치). 구현 setup +11.544 ns·hold +0.085 ns, LUT 29.1 %, 비트스트림 생성. 50 MHz는 −2.333 ns로 실패. **보드 동작 확인 (2026-12-03, 사용자)**: LED 카운터, 스위치 → LED, 버튼으로 속도 변경 모두 설계대로. 서버 Xcelium 펌웨어 시험 스크립트 없음(PC xsim만)
 
 ## 3. 실습 형식 흐름 (학교 서버, 저장소 안에서 실행)
 | 단계 | 파일 | 상태 |

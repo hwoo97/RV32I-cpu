@@ -9,6 +9,8 @@
 #   make SIM_BAUDDIV=n   simulation build with another UART bit time (n + 1 clocks, default 9);
 #                        use with BUILD=<dir> HEX_OUT=<file> so that the committed hex is not replaced
 #   make TARGET=fpga     board build (UART 115200 @ 50 MHz, no TOHOST report) -> build/fpga/<PROG>.hex (not committed)
+#   make UART=ip         for the chip with the UART IP (rtl/ch06_uartip): -DUART_IP, simulation bit time
+#                        16 clocks (BAUD 0) -> ../hex/uartip/<PROG>.hex; TARGET=fpga -> build/fpga_uartip/
 #   make clean
 #
 # Output of every build: build/<TARGET>/<PROG>.elf, .dump (disassembly), .map, .hex
@@ -22,7 +24,17 @@ OBJDUMP := $(CROSS)objdump
 SIZE    := $(CROSS)size
 
 TARGET  ?= sim
-BUILD   := build/$(TARGET)
+UART    ?= simple
+ifeq ($(UART),ip)
+  BUILD   := build/$(TARGET)_uartip
+  HEXSUB  := /uartip
+  EXTRA_CFLAGS += -DUART_IP
+else ifeq ($(UART),simple)
+  BUILD   := build/$(TARGET)
+  HEXSUB  :=
+else
+  $(error UART must be simple or ip)
+endif
 
 ARCH    := -march=rv32i -mabi=ilp32
 CFLAGS  := $(ARCH) -O2 -g -Wall -Wextra -ffreestanding -fno-builtin \
@@ -33,10 +45,15 @@ LDFLAGS := $(ARCH) -nostdlib -nostartfiles -static -T$(COMMON)/link.ld -L$(COMMO
 
 ifeq ($(TARGET),sim)
   # UART bit = 10 clocks (BAUDDIV 9) so that printf output is quick to simulate
-  SIM_BAUDDIV ?= 9
+  # UART IP: BAUD 0 = 16 clocks per bit
+  ifeq ($(UART),ip)
+    SIM_BAUDDIV ?= 0
+  else
+    SIM_BAUDDIV ?= 9
+  endif
   CFLAGS += -DSIM -DUART_BAUDDIV_INIT=$(SIM_BAUDDIV)u
-  HEX_OUT := $(FW_DIR)/hex/$(PROG).hex
-  EXP_OUT := $(FW_DIR)/hex/$(PROG).exp
+  HEX_OUT := $(FW_DIR)/hex$(HEXSUB)/$(PROG).hex
+  EXP_OUT := $(FW_DIR)/hex$(HEXSUB)/$(PROG).exp
 else ifeq ($(TARGET),fpga)
   HEX_OUT := $(BUILD)/$(PROG).hex
   EXP_OUT :=
@@ -79,7 +96,7 @@ $(HEX_OUT): $(BUILD)/$(PROG).elf
 	$(OBJCOPY) -O verilog --verilog-data-width=4 $< $@
 
 # expected UART output, compared by sim/ch14a_mcu/fw_tb.v
-$(FW_DIR)/hex/$(PROG).exp: expected.txt
+$(FW_DIR)/hex$(HEXSUB)/$(PROG).exp: expected.txt
 	@mkdir -p $(dir $@)
 	cp $< $@
 

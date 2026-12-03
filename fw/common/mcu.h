@@ -25,6 +25,28 @@
 #define TIMER_CTRL_IE      (1u << 2)
 #define TIMER_STATUS_MATCH (1u << 0)
 
+#ifdef UART_IP
+/* UART IP (rtl/ip_uart, 03_chapters/ip_uart/design.md sec. 3) at 0x4000_2000 - chips of ch06_uartip.
+   Build with UART=ip (common.mk). Bit time = 16 x (BAUD + 1) clocks. */
+#define UART_TXDATA        REG32(UART_BASE + 0x00)   /* W  byte -> TX FIFO */
+#define UART_RXDATA        REG32(UART_BASE + 0x04)   /* R  [7:0] data, [8] PERR, [9] FERR, [31] RX FIFO empty */
+#define UART_STATUS        REG32(UART_BASE + 0x08)   /* R  bits below, [12:8] TX count, [20:16] RX count */
+#define UART_CTRL          REG32(UART_BASE + 0x0C)   /* R/W bits below */
+#define UART_BAUD          REG32(UART_BASE + 0x10)   /* R/W divider: bit = 16 x (BAUD + 1) clocks */
+#define UART_FIFO_THR      REG32(UART_BASE + 0x14)
+#define UART_IER           REG32(UART_BASE + 0x18)
+#define UART_ISR           REG32(UART_BASE + 0x1C)   /* level bits + sticky bits (W1C) */
+#define UART_TX_FULL       (1u << 0)
+#define UART_TX_EMPTY      (1u << 1)
+#define UART_RX_FULL       (1u << 2)
+#define UART_RX_EMPTY      (1u << 3)
+#define UART_TX_BUSY       (1u << 4)
+#define UART_RXDATA_EMPTY  (1u << 31)
+#define UART_CTRL_8N1      0x0Fu                     /* TX_EN, RX_EN, 8 data bits, no parity, 1 stop */
+#define UART_CTRL_TXFLUSH  (1u << 8)
+#define UART_CTRL_RXFLUSH  (1u << 9)
+#define UART_ISR_STICKY    0xF0u                     /* RXOVR, PERR, FERR, TXOVR */
+#else
 /* UART (0x4000_2000), 8N1 */
 #define UART_TXDATA        REG32(UART_BASE + 0x00)   /* W */
 #define UART_RXDATA        REG32(UART_BASE + 0x04)   /* R, clears RX_VALID */
@@ -35,6 +57,7 @@
 #define UART_RX_OVERRUN    (1u << 2)
 #define UART_TX_IDLE       (1u << 3)
 #define UART_RX_FRAME      (1u << 4)
+#endif
 
 /* TOHOST words at the end of DMEM (0x1000_3FF0): plain RAM; the simulation testbench watches stores to them */
 #define TOHOST_FINISH      REG32(TOHOST_BASE + 0x00) /* 1 = PASS, (n << 1) | 1 = FAIL n */
@@ -46,7 +69,11 @@
 #define CPU_HZ             50000000u
 #endif
 #ifndef UART_BAUDDIV_INIT
-#define UART_BAUDDIV_INIT  433u                      /* 50 MHz / 115200 - 1 */
+#ifdef UART_IP
+#define UART_BAUDDIV_INIT  ((CPU_HZ / 16u + 57600u) / 115200u - 1u)   /* 50 MHz: 26 (+0.47 %), 25 MHz: 13 */
+#else
+#define UART_BAUDDIV_INIT  ((CPU_HZ + 57600u) / 115200u - 1u)         /* 50 MHz: 433 */
+#endif
 #endif
 
 #endif

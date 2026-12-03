@@ -13,7 +13,9 @@ C 펌웨어와 그 빌드 환경. 시뮬레이션·FPGA·이후 장(6~13장)에�
 | `common/uart.c`, `printf.c`, `timer.c`, `sys.c`, `libc_min.c` | 표준 라이브러리 없이(`-nostdlib`) 쓰는 최소 구현 |
 | `common/common.mk` | 공통 빌드 규칙 (프로그램 `Makefile`이 `include`) |
 | `hello/` | 첫 C 프로그램: `printf`, `.data`/`.bss`, GPIO, TIMER 확인. `expected.txt` = 기대 UART 출력 |
+| `blink/` | Core-5300 보드용(UART IP 칩, `UART=ip`): LED 2진 카운터, 스위치·버튼 입력 시험. 보드 빌드는 `CPU_HZ` 25 MHz ([fpga/ch06_uartip](../fpga/ch06_uartip/README.md)) |
 | `hex/` | 시뮬레이션용 결과 `<프로그램>.hex`·`.exp` (**커밋** — 학교 서버에는 RISC-V gcc가 없음) |
+| `hex/uartip/` | UART IP 칩(`rtl/ch06_uartip`)용 시뮬레이션 결과 (`make UART=ip`, 커밋) |
 
 ## 빌드 (WSL `rv32i`)
 ```bash
@@ -21,6 +23,21 @@ make -C fw/hello                 # 시뮬레이션용 -> fw/hex/hello.hex, hello
 make -C fw/hello TARGET=fpga     # 보드용 -> fw/hello/build/fpga/hello.hex (커밋 안 함)
 make -C fw/hello clean
 ```
+
+### UART IP 칩용 (`UART=ip`, 2026-12-03)
+UART IP(`rtl/ip_uart`)를 붙인 칩(`rtl/ch06_uartip`)은 UART 레지스터 맵이 다르다. 같은 소스를 `-DUART_IP`로 빌드한다.
+```bash
+make -C fw/hello UART=ip                 # -> fw/hex/uartip/hello.hex, hello.exp
+make -C fw/hello UART=ip TARGET=fpga     # -> fw/hello/build/fpga_uartip/hello.hex
+```
+| | 기존 UART (기본) | UART IP (`UART=ip`) |
+|---|---|---|
+| 레지스터 | TXDATA·RXDATA·STATUS·BAUDDIV | TXDATA·RXDATA·STATUS·CTRL·BAUD·FIFO_THR·IER·ISR (FIFO 16단) |
+| 비트 길이 | BAUDDIV + 1 클럭 | 16 × (BAUD + 1) 클럭 |
+| 시뮬레이션 | BAUDDIV 9 (10클럭) | BAUD 0 (16클럭) |
+| 보드 | `CPU_HZ`에서 계산 (50 MHz: 433) | `CPU_HZ`에서 계산 (50 MHz: 26, 25 MHz: 13) |
+- `uart_init`·`uart_putc`·`uart_getc`·`uart_flush`의 뜻은 두 맵에서 같다(`fw/common/uart.c`). `uart_flush`는 UART IP에서 TX FIFO가 비고 시프터가 쉴 때까지 기다린다
+- 시뮬레이션: `python sim/ch06_uartip/run_fw_tests.py` (테스트벤치 `sim/ch06_exception/fw_exc_tb.v`에 `+UART_OVS=16`)
 | | 시뮬레이션 (`TARGET=sim`, 기본) | 보드 (`TARGET=fpga`) |
 |---|---|---|
 | UART 비트 길이 | `BAUDDIV` 9 (10클럭, 빠른 시뮬레이션). `SIM_BAUDDIV=n`으로 변경 | 433 (50 MHz에서 115200) |
