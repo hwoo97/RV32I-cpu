@@ -48,6 +48,7 @@
 |------|------|------|
 | 2026-11-26 | RTL 시뮬 (Xcelium, PDK 패드 모델) | **PASS** `uart_irq.hex` — 1,589 사이클, 예외 5, 인터럽트 2, 끝 15,930 ns (PC xsim 1,590 사이클로 표시, 사이클 세는 시점 차이로 보임) |
 | 2026-11-26 | 합성 (Genus, slow, 10.4 ns) | **MET, slack 0 ps** — `IMEM_DATA[23]` → 입력 패드 → 레지스터 파일 읽기 → ALU(주소 계산) → `DADDR[6]` (vclk, 입력 지연 3.0 + 데이터 경로 4.0 + 출력 지연 3.3 + 불확실성 0.1 = 10.4) |
+| 2026-12-03 | 합성 리포트 다시 확인 | QoR: 비용 그룹 clk +0.4 ps, vclk 0.0 ps, TNS 0, 위반 경로 0. 인스턴스 9,899(순차 1,877 · 조합 8,022), 셀 면적 2,871,651.852 µm²(패드 포함). Path 1 데이터 경로 4,000 ps 중 입력 패드 616 + 출력 패드 1,176 = 1,792 ps(45 %), 칩 안 로직 2,208 ps. **`06_report_constraint`: max_capacitance 위반** `PAD_GPIO_n/PAD` 허용 6,477.70 fF < 실제 7,385.40 fF(−907.70, `PAD_GPIO_0~15` 16개 확인). 7,385.4 = SDC `set_load 5.0` + 양방향 패드 핀 용량 약 2,385 fF(입력 패드 핀 부하 2,384.3과 같음)로 추정. 보드 부하 가정과 패드 한계의 충돌이라 칩 안 로직과 무관 → 사용자 결정(2026-12-03): **기록만**(SDC·합성 그대로). 위반 종류는 setup·clock_period·pulse_width·max_capacitance·max_transition 5가지를 검사, max_transition은 제목 뒤에 목록이 없어 위반 0으로 봄(파일 끝인지는 미확인). 이전에 적은 "위반 없음"은 setup 기준 |
 | 2026-11-26 | 면적 | MCU(`u_mcu`) 셀 **34,840.9 µm²** (9,686셀) — UART IP(`u_uart`) 5,393.0 µm²(1,365셀), 레지스터 파일 14,902.7, ALU 5,232.6, CSR 4,029.8. 칩 전체 2,871,651.9 µm²는 패드 포함 |
 
 | 2026-11-26 | Pre-layout (Genus SDF slow, 13 ns) | **PASS** `uart_irq.hex` — 1,589 사이클(RTL과 같음), 인터럽트 2, `Timing violation` 0, SDFINF 0. SDF 경로 지연 99.75 %(26,271/26,337), 타이밍 검사 58.07 %(setuphold 6,329/6,331 = 99.97 %, recovery 97.23 %, $hold·$width 0 % — Genus SDF에 없는 검사). 예외 수가 14로 나옴(RTL 5) → 아래 |
@@ -81,7 +82,7 @@
 | 배선 직후 (최적화 전) | setup **−0.101** (197 경로, IO 경로) / hold +0.004 |
 | 배선 뒤 최적화 | setup +0.036 (목표 여유 0.05) / hold +0.020 |
 | Chip Finish (Filler 뒤) | **verify_drc 0**, verifyConnectivity IMPVFC-200 2·-92 16 (VDD·VSS만, 신호 넷 0) |
-| 최종 타이밍 | setup **+0.038** (reg2reg +5.050), hold **+0.021** (reg2reg), 위반 0. DRV Real 0 (max_cap Total 16 = 출력 핀 부하) |
+| 최종 타이밍 | setup **+0.038** (reg2reg +5.050), hold **+0.021** (reg2reg), 위반 0. DRV Real 0 (max_cap Total 16 = GPIO 양방향 패드 16개, 합성 때부터 같은 max_cap 위반으로 봄: 보드 부하 5 pF + 패드 핀 용량) |
 | 셀 | 11,604개 (hold 수정 뒤, Filler 제외), 밀도 1.660 % |
 | 출력 | `rv32i_chip_pnr.v`(계층), `rv32i_chip_slow.sdf`, `rv32i_chip_fast.sdf`, `rv32i_chip_pnr.sdc`, DEF, GDS |
 

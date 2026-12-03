@@ -19,7 +19,7 @@ RTL 시뮬레이션은 [sim/ch06_uartip/run_function.tcl](../../sim/ch06_uartip/
 | 보고서 | 볼 것 |
 |------|------|
 | `report/00_check_design.rpt` | unresolved 없음 |
-| `report/06_report_constraint.rpt` | 위반 없음 |
+| `report/06_report_constraint.rpt` | setup 위반 없음. max_capacitance는 GPIO 양방향 패드에서 위반(보드 부하 5 pF + 패드 핀 용량, 결과는 design.md) |
 | `report/09_rv32i_chip_SYN_area.rpt` | 셀 면적 (UART IP 없는 칩의 프로젝트 흐름 결과 30,531.7 µm² + UART IP 약 5,500 µm²와 비교) |
 | `report/20_rv32i_chip_SYN_timing.rpt` | WNS ≥ 0 (10.4 ns) |
 | `mapped/rv32i_chip_syn_final.v`, `rv32i_chip_delays.sdf` | PnR 입력 넷리스트, Pre-layout 시뮬레이션용 SDF |
