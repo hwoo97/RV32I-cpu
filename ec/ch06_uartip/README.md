@@ -40,5 +40,6 @@
 |------|------|------|------|
 | 2026-12-01 | rtl2syn | **PASS** — Equivalent PO 81·DFF 1,877 = 1,958 | unmapped: golden DFF 2(unreachable, `pc[1:0]`로 보임, 이름 미확인), 양쪽 블랙박스 16(unreachable, 전원 패드 4종 × 4와 같은 수). Verification Report 1번 1(`Floating signals tied to Z: no`, `set undriven signal 0` 설정으로 보임), 5번 1(Liberty에 없는 전원 패드 블랙박스로 보임), 2·3·4번 0 |
 | 2026-12-01 | syn2pnr | **PASS** — Equivalent PO 81·DFF 1,877 = 1,958 | 매핑 PI 132·PO 81·DFF 1,877·Z 32 양쪽 같음, unmapped 없음, Verification Report 1~5번 0 |
+| 2026-12-08 | syn2pnr (OCV hold 수정 뒤) | **PASS** — Equivalent PO 81·DFF 1,877 = 1,958 | `ocv_hold_fix.tcl` 넷리스트(지연·버퍼 셀 +530). 매핑 PI 132·PO 81·DFF 1,877·Z 32 양쪽 같음, unmapped 없음, Verification Report 1~5번 0 |
 
 - rtl2syn의 PASS는 `pc[1:0]` = 0 제약을 전제로 합니다(근거는 [ec/ch06_chip](../ch06_chip/README.md)).

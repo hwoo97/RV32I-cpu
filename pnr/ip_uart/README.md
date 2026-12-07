@@ -104,7 +104,7 @@ Tempus에서 분석 모드를 OCV + CPPR로 바꾸고 디레이트 5 %(늦은 �
 - 첫 ECO 출력은 `_eco1` 이름으로 보관(서버)
 - `report_timing_derate`로 Late·Early가 모두 들어갔는지 확인해야 함: 첫 시도에서 late 줄이 빠져 setup이 single과 같게 나옴
 - 한계: SI(크로스토크)는 여전히 제외 (RC에 결합 용량 없음). 디레이트 5 %는 공정이 정해 준 값이 아니라 가정
-- 미검증: 두 번째 ECO 뒤 syn2pnr LEC (버퍼 추가뿐이라 논리 같음으로 봄)
+- syn2pnr LEC (2026-12-08): PASS, Equivalent 491(PO 36 + DFF 455), unmapped 0 — 첫 ECO 뒤와 같음
 
 ## 결과 (2026-11-24 서버 실행, cap table 사용)
 | 항목 | 결과 |

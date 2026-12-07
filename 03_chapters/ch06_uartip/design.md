@@ -42,7 +42,7 @@
 | PnR | `pnr/ch06_uartip/all.tcl`, `rv32i_chip.mmmc.view`, `rv32i_chip_func.sdc`, `rv32i_chip.io` | **완료** (2026-11-27, 6차 실행) — DRC 0, setup +0.038, hold +0.021. 문제와 수정은 아래 |
 | STA (Tempus) | `pnr/ch06_uartip/tempus.tcl` (`RouteDesign_for_ECO`, single) | **위반 0, ECO 없음** (2026-12-01). OCV 5 %에서 hold 22개 → `ocv_hold_fix.tcl`로 수정, hold 위반 0 (2026-12-04). 결과는 아래 |
 | Post-layout | `sim/ch06_uartip/run_post_max.tcl`, `run_post_min.tcl` (PnR 넷리스트 + Tempus SDF, 13 ns) | **PASS** (2026-12-01, 두 코너, Timing violation 0). hold 수정 뒤 다시 PASS (2026-12-04). 결과는 아래 |
-| LEC | `ec/ch06_uartip/script_rtl2syn.do`, `script_syn2pnr.do` | **PASS** (2026-12-01, 두 비교 모두 Equivalent 1,958) |
+| LEC | `ec/ch06_uartip/script_rtl2syn.do`, `script_syn2pnr.do` | **PASS** (2026-12-01, 두 비교 모두 Equivalent 1,958). OCV hold 수정 뒤 syn2pnr 다시 PASS (2026-12-08) |
 
 ### 결과 (학교 서버)
 | 날짜 | 단계 | 결과 |
@@ -122,7 +122,7 @@ Tempus OCV + CPPR, 디레이트 late 1.05 / early 0.95(가정값). 표와 명령
 | Post-layout max · min | PASS | **PASS**, Timing violation 0, 경로 지연 28,100 = 100 % |
 
 - 판단: 칩 안 hold는 고치고, IO setup은 칩 밖 메모리 왕복 예산 문제라 기록만 함 (UART IP 블록은 같은 검사에서 hold 1개를 ECO로 고침)
-- 미검증: 수정 뒤 syn2pnr LEC
+- syn2pnr LEC (2026-12-08): PASS, Equivalent 1,958(PO 81 + DFF 1,877), unmapped 0 — 수정 전과 같음
 
 ### Post-layout 결과 (2026-12-01, 위반 수는 1차 → 재실행)
 | 항목 | max (slow) | min (fast) |
